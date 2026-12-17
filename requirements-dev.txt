@@ -1,8 +1,10 @@
-# Yerel geliştirme ve deney analizi için. SUMO'nun kendisi ayrıca kurulur (SUMO_HOME).
-sumolib>=1.28
-traci>=1.28
-kafka-python>=2.0
-pyyaml>=6.0
-pandas>=2.2
-matplotlib>=3.9
-pytest>=8.0
+# Yerel geliştirme ve deney analizi için. Sürümler ekipte aynı olsun diye sabitlenmiştir.
+# SUMO'nun kendisi ayrıca kurulur (Docker imajı ghcr.io/eclipse-sumo/sumo:1.28.0).
+# sumolib ve traci sürümü SUMO sürümüyle AYNI olmalıdır.
+sumolib==1.28.0
+traci==1.28.0
+kafka-python==3.0.13
+pyyaml==6.0.4
+pandas==3.1.2
+matplotlib==3.11.2
+pytest==9.2.0

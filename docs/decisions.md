@@ -32,8 +32,9 @@ Elenen adaylar: Gazi Mustafa Kemal Blv. (tramvay hemzemin geçidi), sahil yolu
 
 | Konu | Karar | Durum |
 |---|---|---|
-| Python | 3.12 (servisler Docker içinde kendi imajlarıyla çalışır) | Öneri |
-| SUMO | 1.28.0 | Öneri |
+| Python | 3.12.x (servisler Docker içinde kendi imajlarıyla çalışır) | Karar |
+| SUMO | 1.28.0, Docker imajı `ghcr.io/eclipse-sumo/sumo:1.28.0` (Windows'ta Akıllı Uygulama Denetimi SUMO programlarını engelleyebildiği için) | Karar |
+| Python paketleri | `requirements-dev.txt` içinde sabit sürümler; `sumolib`/`traci` = SUMO sürümü | Karar |
 | Kafka istemcisi | `kafka-python` (saf Python; Windows uygulama denetimine takılmaz) | Öneri |
 | Kafka | `apache/kafka` imajı, KRaft modu (ZooKeeper yok), tek broker | Öneri |
 | Mesaj formatı | JSON, bkz. `docs/contracts.md` | Öneri |
