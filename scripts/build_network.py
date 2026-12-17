@@ -48,9 +48,13 @@ def run(cmd: list[str]) -> None:
         sys.exit(f"HATA: {Path(cmd[0]).name} çalıştırılamadı ({e}).\n"
                  "Windows 'Akıllı Uygulama Denetimi' engelliyorsa SUMO'yu resmi kurulum dosyasıyla "
                  "kurun veya bu betiği SUMO çalışan bir bilgisayarda/Docker'da çalıştırın.")
-    lines = (r.stdout + r.stderr).strip().splitlines()
-    if lines:
-        print("\n".join("  " + ln for ln in lines[-10:]))
+    err = r.stderr.strip().splitlines()
+    warnings = [ln for ln in err if ln.startswith("Warning")]
+    others = [ln for ln in err if not ln.startswith("Warning")]
+    if warnings:
+        print(f"  ({len(warnings)} uyarı; OSM dönüşümünde normaldir)")
+    for ln in others[-10:] + r.stdout.strip().splitlines()[-25:]:
+        print("  " + ln)
     if r.returncode == 0xC0E90002:  # STATUS_SYSTEM_INTEGRITY_POLICY_VIOLATION
         sys.exit(f"HATA: Windows 'Akıllı Uygulama Denetimi' {Path(cmd[0]).name} programını engelledi.\n"
                  "SUMO'yu resmi kurulum dosyasıyla kurun veya betiği SUMO çalışan bir bilgisayarda/Docker'da çalıştırın.")
@@ -61,6 +65,9 @@ def run(cmd: list[str]) -> None:
 def build_net(cfg: dict) -> Path:
     net = ROOT / cfg["net_file"]
     net.parent.mkdir(parents=True, exist_ok=True)
+    # netconvert'in atladığı ışıklar config'den elle eklenir (bkz. force_tls_nodes)
+    forced = [n for k in cfg["intersections"].values() for n in k.get("force_tls_nodes", [])]
+    extra = ["--tls.set", ",".join(forced)] if forced else []
     run([
         binary("netconvert"),
         "--osm-files", str(ROOT / cfg["osm_file"]),
@@ -73,6 +80,7 @@ def build_net(cfg: dict) -> Path:
         "--tls.default-type", "static", "--tls.cycle.time", "90",
         "--no-turnarounds.except-deadend",
         "--output.street-names",
+        *extra,
         "-o", str(net),
     ])
     return net
@@ -125,13 +133,13 @@ def update_config(path: Path, matches: dict[str, dict | None]) -> None:
     print(f"{path.relative_to(ROOT)} güncellendi.")
 
 
-def smoke_test(net_path: Path) -> None:
+def smoke_test(net_path: Path, period: float) -> None:
     out = ROOT / "sumo" / "out"
     out.mkdir(parents=True, exist_ok=True)
     trips, routes = out / "smoke.trips.xml", out / "smoke.rou.xml"
     run([sys.executable, str(SUMO_HOME / "tools" / "randomTrips.py"), "-n", str(net_path),
-         "-o", str(trips), "-r", str(routes), "-e", "1800", "-p", "1.5",
-         "--fringe-factor", "20", "--min-distance", "300", "--seed", "42", "--validate"])
+         "-o", str(trips), "-r", str(routes), "-e", "1800", "-p", str(period),
+         "--fringe-factor", "max", "--min-distance", "300", "--seed", "42", "--validate"])
     run([binary("sumo"), "-n", str(net_path), "-r", str(routes), "--end", "2400",
          "--tripinfo-output", str(out / "smoke.tripinfo.xml"), "--duration-log.statistics",
          "--no-step-log", "--time-to-teleport", "300", "--seed", "42"])
@@ -144,6 +152,8 @@ def main() -> None:
     ap.add_argument("--network", default="config/network.yaml")
     ap.add_argument("--update-config", action="store_true", help="eşleşen TLS kimliklerini yaml'a yaz")
     ap.add_argument("--smoke-test", action="store_true", help="rastgele trafikle kısa simülasyon")
+    ap.add_argument("--period", type=float, default=3.0,
+                    help="smoke test: kaç saniyede bir araç (3 = saatte ~1200 araç)")
     args = ap.parse_args()
 
     cfg_path = ROOT / args.network
@@ -164,7 +174,7 @@ def main() -> None:
     if args.update_config:
         update_config(cfg_path, matches)
     if args.smoke_test:
-        smoke_test(net_path)
+        smoke_test(net_path, args.period)
 
 
 if __name__ == "__main__":

@@ -28,3 +28,6 @@ Thumbs.db
 
 # Ekip planı (isim içerir, repoya girmez)
 *Proje_Plani*.pdf
+
+# Docker derlemesi için önceden indirilen paketler
+docker/sumo/wheels/*.whl

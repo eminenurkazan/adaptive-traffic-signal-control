@@ -15,13 +15,24 @@ Durum sütunu: **Öneri** = henüz onaylanmadı · **Karar** = ekip onayladı.
 
 | Konu | Karar | Durum |
 |---|---|---|
-| Şehir / aks | İzmit, Gazanfer Bilge Bulvarı (kuzey kesimi) | Öneri |
+| Şehir / aks | İzmit, Gazanfer Bilge Bulvarı (kuzey kesimi) | Karar |
 | K1 | Gazanfer Bilge Blv. × Eski İstanbul Cad. — T kavşak (≈ 40.7826, 29.9310) | Öneri |
 | K2 | Gazanfer Bilge Blv. × güneybatı bağlantı yolu — T kavşak (≈ 40.7808, 29.9322) | Öneri |
 | K3 | Gazanfer Bilge Blv. × mahalle sokakları — 4 kollu (≈ 40.7782, 29.9378) | Öneri |
 | Kavşak aralıkları | K1–K2 ≈ 233 m, K2–K3 ≈ 550 m | Ölçüldü |
 | Veri kaynağı | OpenStreetMap, indirme: 25.11.2026, © OpenStreetMap katkıcıları, ODbL | Karar |
 | Ham veri | `sumo/osm/gazanfer_bilge_kuzey.osm` | Karar |
+
+### SUMO ağına dönüşüm (17.12.2026)
+
+| Kontrol | Sonuç |
+|---|---|
+| Üretilen TLS sayısı | 3 — K1, K2, K3 koordinatla otomatik eşleşti (`config/network.yaml`) |
+| K2 düzeltmesi | netconvert K2'yi ayrık şeritlerde 3 düğüm olarak üretip ışıkları taşımadı; ışık bu düğümlere `force_tls_nodes` ile elle konup tek TLS'te birleştirildi |
+| Sabit plan (P0) | netconvert varsayılanı: her kavşakta 4 faz, 90 s döngü |
+| Trafik testi (kenardan giriş/çıkış, 1200 araç/saat, 1800 s) | 600/600 araç yolculuğu tamamladı, 3 ışınlanma (şerit değiştirme), ort. bekleme 58 s |
+| Trafik testi (1800 araç/saat) | Sıkışma başlıyor, ort. bekleme 91 s → S2 için uygun yoğunluk aralığı |
+| Not | Rastgele (mahalle içi) rotalarla ağ kilitleniyor; senaryo talepleri ağın kenarlarından tanımlanmalı |
 
 Seçim gerekçesi: aynı bulvar üzerinde art arda 3 ışıklı kavşak; ışıklar OSM'de işaretli;
 raylı sistem / hemzemin geçit / ışıklı yaya geçidi yok; bölünmüş bulvar (S2 ve S3 için uygun).

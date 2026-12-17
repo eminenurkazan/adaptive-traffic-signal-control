@@ -61,6 +61,18 @@ services:
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$BOOTSTRAP --list
     restart: "no"
 
+  # SUMO araç kutusu: betikleri SUMO'nun kurulu olduğu container içinde çalıştırır.
+  #   docker compose run --rm sumo python scripts/build_network.py --smoke-test
+  sumo:
+    build:
+      context: .
+      dockerfile: docker/sumo/Dockerfile
+    image: adaptive-traffic/sumo:1.28.0
+    profiles: ["tools"]
+    volumes:
+      - .:/work
+    working_dir: /work
+
   kafka-ui:
     image: kafbat/kafka-ui:latest
     container_name: kafka-ui

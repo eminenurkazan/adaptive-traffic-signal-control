@@ -12,15 +12,18 @@ geo_boundary: "29.9265,40.7760,29.9420,40.7850"
 # "TBD" değerlerini o listeye göre doldurun.
 intersections:
   K1:
-    sumo_tls_id: TBD
+    sumo_tls_id: "GS_cluster_1369393928_2161448531_2161448533_9797034072"
     description: Gazanfer Bilge Blv. x Eski İstanbul Cad. (T kavşak)
     approx_lat_lon: [40.7826, 29.9310]
   K2:
-    sumo_tls_id: TBD
+    sumo_tls_id: "joinedS_2373102293_2373102295_2373102297"
     description: Gazanfer Bilge Blv. x güneybatı bağlantı yolu (T kavşak)
     approx_lat_lon: [40.7808, 29.9322]
+    # netconvert bu kavşağı ayrık şeritlerde 3 ayrı düğüm olarak üretiyor ve OSM'deki
+    # ışıkları taşımıyor. Işık bu OSM düğümlerine elle konur ve tek TLS olarak birleştirilir.
+    force_tls_nodes: ["2373102293", "2373102295", "2373102297"]
   K3:
-    sumo_tls_id: TBD
+    sumo_tls_id: "GS_cluster_2361149825_2361149827_2363276310_2363276311"
     description: Gazanfer Bilge Blv. x mahalle sokakları (4 kollu)
     approx_lat_lon: [40.7782, 29.9378]
 

@@ -53,8 +53,10 @@ formatları: [`docs/contracts.md`](docs/contracts.md). Alınan kararlar: [`docs/
 ## Gereksinimler
 
 - Docker Desktop (WSL2) — en az 8 GB RAM; tüm servisler için 16 GB önerilir
-- Python 3.12
-- SUMO 1.28.0 (`SUMO_HOME` ortam değişkeni ayarlı)
+- Python 3.12 (yerel analiz betikleri için)
+- SUMO kurulumu gerekmez: SUMO 1.28.0 projenin kendi Docker imajında çalışır
+  (`docker/sumo/Dockerfile`). Windows'ta "Akıllı Uygulama Denetimi" SUMO programlarını
+  engellese bile bu yol çalışır.
 
 ## Hızlı başlangıç
 
@@ -62,13 +64,16 @@ formatları: [`docs/contracts.md`](docs/contracts.md). Alınan kararlar: [`docs/
 cp .env.example .env
 pip install -r requirements-dev.txt
 
-# 1) SUMO ağını OSM verisinden üret ve kısa bir trafik testi yap
-python scripts/build_network.py --smoke-test
+# 1) SUMO imajını derle (ilk seferde ~5 dk)
+docker compose --profile tools build sumo
 
-# 2) Kafka'yı başlat (topic'ler otomatik oluşturulur)
+# 2) SUMO ağını OSM verisinden üret, K1-K3 ışıklarını eşleştir, kısa trafik testi yap
+docker compose run --rm sumo python scripts/build_network.py --update-config --smoke-test
+
+# 3) Kafka'yı başlat (topic'ler otomatik oluşturulur)
 docker compose up -d
 
-# 3) Tüm servisler (Kafka UI dahil)
+# 4) Tüm servisler (Kafka UI dahil)
 docker compose --profile full up -d
 ```
 
