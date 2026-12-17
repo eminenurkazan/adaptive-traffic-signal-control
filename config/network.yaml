@@ -1,0 +1,29 @@
+# Ağa özgü tek dosya. Başka bir ağda çalıştırmak için sadece bu dosya (ve sumo/ altındaki
+# ağ dosyaları) değişir; kod değişmez.
+
+name: izmit_gazanfer_bilge_kuzey
+osm_file: sumo/osm/gazanfer_bilge_kuzey.osm
+net_file: sumo/net/izmit.net.xml
+# netconvert'in tutacağı alan: minLon,minLat,maxLon,maxLat
+geo_boundary: "29.9265,40.7760,29.9420,40.7850"
+
+# Proje kimliği -> SUMO TLS kimliği.
+# scripts/build_network.py çalışınca TLS kimliklerini ve konumlarını listeler;
+# "TBD" değerlerini o listeye göre doldurun.
+intersections:
+  K1:
+    sumo_tls_id: TBD
+    description: Gazanfer Bilge Blv. x Eski İstanbul Cad. (T kavşak)
+    approx_lat_lon: [40.7826, 29.9310]
+  K2:
+    sumo_tls_id: TBD
+    description: Gazanfer Bilge Blv. x güneybatı bağlantı yolu (T kavşak)
+    approx_lat_lon: [40.7808, 29.9322]
+  K3:
+    sumo_tls_id: TBD
+    description: Gazanfer Bilge Blv. x mahalle sokakları (4 kollu)
+    approx_lat_lon: [40.7782, 29.9378]
+
+# Ana yön: Gazanfer Bilge Bulvarı (kuzeybatı - güneydoğu). P1 planı bu yöne öncelik verir.
+# Yaklaşım (approach) kimlikleri köprü tarafından gelen kolun pusula yönünden üretilir: K2_N, K2_SE ...
+main_road_name: Gazanfer Bilge Bulvarı

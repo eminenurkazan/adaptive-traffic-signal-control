@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Ortam / gizli ayarlar
+.env
+
+# SUMO çıktıları (her koşuda yeniden üretilir)
+sumo/net/*.net.xml
+sumo/routes/generated/
+sumo/out/
+*.tripinfo.xml
+*.summary.xml
+*.queue.xml
+*.emission.xml
+
+# Deney sonuçlarının ham hali (özet tablolar/grafikler commit'lenir)
+experiments/results/raw/
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Ekip planı (isim içerir, repoya girmez)
+*Proje_Plani*.pdf

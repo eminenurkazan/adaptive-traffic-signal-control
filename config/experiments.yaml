@@ -1,0 +1,26 @@
+# Deney matrisi: senaryolar x kontrol modları x seed'ler
+# Adil karşılaştırma: aynı seed için iki modda aynı rota dosyası, aynı süre, aynı başlangıç koşulları.
+
+sim_end_s: 1800
+warmup_s: 300
+seeds: [1, 2, 3]
+control_modes: [fixed, adaptive]   # ekstra: actuated
+
+scenarios:
+  S1:
+    name: Normal trafik (baz senaryo)
+    description: Dengeli talep; eşik kalibrasyonu bu senaryodan yapılır.
+  S2:
+    name: Talep artışı
+    description: Ana yönde (Gazanfer Bilge Blv.) talep belirli aralıkta artar.
+    surge:
+      start_s: 600
+      end_s: 1200
+      factor: 1.8
+  S3:
+    name: Kapasite azalması
+    description: K2 yaklaşımında bir şerit belirli aralıkta kapanır.
+    lane_closure:
+      intersection: K2
+      start_s: 500
+      end_s: 1300

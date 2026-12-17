@@ -1,0 +1,8 @@
+# Yerel geliştirme ve deney analizi için. SUMO'nun kendisi ayrıca kurulur (SUMO_HOME).
+sumolib>=1.28
+traci>=1.28
+kafka-python>=2.0
+pyyaml>=6.0
+pandas>=2.2
+matplotlib>=3.9
+pytest>=8.0

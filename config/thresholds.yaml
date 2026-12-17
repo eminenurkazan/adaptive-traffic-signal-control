@@ -1,0 +1,26 @@
+# Eşik tabanlı karar servisi ayarları.
+# Başlangıç değerleri tahminidir; S1 (normal trafik) koşusundan kalibre edilecek:
+#   q_med  = S1 kuyruk değerlerinin %50'lik dilimi
+#   q_high = S1 kuyruk değerlerinin %90'lık dilimi
+
+levels:
+  q_med: 5.0            # avg_queue >= q_med  -> MEDIUM
+  q_high: 10.0          # avg_queue >= q_high -> HIGH
+  occ_high: 0.50        # avg_occupancy >= occ_high -> HIGH (kuyruktan bağımsız)
+
+# Histerezis: HIGH'tan çıkmak için değerin q_high * exit_ratio altına inmesi gerekir.
+hysteresis:
+  exit_ratio: 0.7
+
+# Bir yaklaşım kaç ardışık pencere HIGH kalırsa plan değişir.
+consecutive_windows: 3
+
+# Bir kavşakta plan değiştikten sonra yeni değişiklik için beklenecek en kısa süre (simülasyon saniyesi).
+min_control_interval_s: 60
+
+# Plan seçimi
+plans:
+  default: P0            # hepsi LOW/MEDIUM
+  main_road_high: P1     # sadece ana yön yaklaşımları HIGH
+  side_road_high: P2     # sadece yan yol yaklaşımları HIGH
+  both_high: P3          # ana yön ve yan yol birlikte HIGH
