@@ -16,7 +16,6 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-MATCH_RADIUS_M = 80  # bir TLS'in K kavşağına atanması için en fazla uzaklık
 
 
 def find_sumo_home() -> Path:
@@ -68,16 +67,17 @@ def build_net(cfg: dict) -> Path:
     # netconvert'in atladığı ışıklar config'den elle eklenir (bkz. force_tls_nodes)
     forced = [n for k in cfg["intersections"].values() for n in k.get("force_tls_nodes", [])]
     extra = ["--tls.set", ",".join(forced)] if forced else []
+    b = cfg["build"]
     run([
         binary("netconvert"),
         "--osm-files", str(ROOT / cfg["osm_file"]),
         "--type-files", str(SUMO_HOME / "data" / "typemap" / "osmNetconvert.typ.xml"),
         "--keep-edges.in-geo-boundary", cfg["geo_boundary"],
-        "--keep-edges.by-vclass", "passenger",
+        "--keep-edges.by-vclass", b["vclass"],
         "--remove-edges.isolated",
         "--geometry.remove", "--ramps.guess", "--junctions.join",
         "--tls.guess-signals", "--tls.discard-simple", "--tls.join",
-        "--tls.default-type", "static", "--tls.cycle.time", "90",
+        "--tls.default-type", "static", "--tls.cycle.time", str(b["tls_cycle_s"]),
         "--no-turnarounds.except-deadend",
         "--output.street-names",
         *extra,
@@ -111,11 +111,12 @@ def list_tls(net_path: Path) -> list[dict]:
 
 
 def match(cfg: dict, tls_list: list[dict]) -> dict[str, dict | None]:
+    radius = cfg["build"]["match_radius_m"]
     result = {}
     for kid, info in cfg["intersections"].items():
         lat, lon = info["approx_lat_lon"]
         best = min(tls_list, key=lambda t: distance_m(lat, lon, t["lat"], t["lon"]), default=None)
-        if best and distance_m(lat, lon, best["lat"], best["lon"]) <= MATCH_RADIUS_M:
+        if best and distance_m(lat, lon, best["lat"], best["lon"]) <= radius:
             result[kid] = best
         else:
             result[kid] = None
@@ -133,27 +134,30 @@ def update_config(path: Path, matches: dict[str, dict | None]) -> None:
     print(f"{path.relative_to(ROOT)} güncellendi.")
 
 
-def smoke_test(net_path: Path, period: float) -> None:
+def smoke_test(net_path: Path, st: dict) -> None:
     out = ROOT / "sumo" / "out"
     out.mkdir(parents=True, exist_ok=True)
     trips, routes = out / "smoke.trips.xml", out / "smoke.rou.xml"
+    seed = str(st["seed"])
     run([sys.executable, str(SUMO_HOME / "tools" / "randomTrips.py"), "-n", str(net_path),
-         "-o", str(trips), "-r", str(routes), "-e", "1800", "-p", str(period),
-         "--fringe-factor", "max", "--min-distance", "300", "--seed", "42", "--validate"])
-    run([binary("sumo"), "-n", str(net_path), "-r", str(routes), "--end", "2400",
+         "-o", str(trips), "-r", str(routes), "-e", str(st["trips_end_s"]), "-p", str(st["period_s"]),
+         "--fringe-factor", "max", "--min-distance", str(st["min_distance_m"]), "--seed", seed,
+         "--validate"])
+    run([binary("sumo"), "-n", str(net_path), "-r", str(routes), "--end", str(st["sim_end_s"]),
          "--tripinfo-output", str(out / "smoke.tripinfo.xml"), "--duration-log.statistics",
-         "--no-step-log", "--time-to-teleport", "300", "--seed", "42"])
+         "--no-step-log", "--time-to-teleport", str(st["time_to_teleport_s"]), "--seed", seed])
     print("\nKontrol edin: 'Teleports' ve 'Collisions' 0'a yakın olmalı; "
           "'WaitingTime' ortalaması makul (birkaç on saniye) olmalı.")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--network", default="config/network.yaml")
+    ap.add_argument("--network", default=os.environ.get("NETWORK_FILE", "config/network.yaml"),
+                    help="ağ ayar dosyası (varsayılan: NETWORK_FILE ortam değişkeni)")
     ap.add_argument("--update-config", action="store_true", help="eşleşen TLS kimliklerini yaml'a yaz")
     ap.add_argument("--smoke-test", action="store_true", help="rastgele trafikle kısa simülasyon")
-    ap.add_argument("--period", type=float, default=3.0,
-                    help="smoke test: kaç saniyede bir araç (3 = saatte ~1200 araç)")
+    ap.add_argument("--period", type=float, default=None,
+                    help="smoke test: kaç saniyede bir araç; verilmezse yaml'daki smoke_test.period_s")
     args = ap.parse_args()
 
     cfg_path = ROOT / args.network
@@ -174,7 +178,10 @@ def main() -> None:
     if args.update_config:
         update_config(cfg_path, matches)
     if args.smoke_test:
-        smoke_test(net_path, args.period)
+        st = dict(cfg["smoke_test"])
+        if args.period is not None:
+            st["period_s"] = args.period
+        smoke_test(net_path, st)
 
 
 if __name__ == "__main__":

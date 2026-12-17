@@ -30,3 +30,19 @@ intersections:
 # Ana yön: Gazanfer Bilge Bulvarı (kuzeybatı - güneydoğu). P1 planı bu yöne öncelik verir.
 # Yaklaşım (approach) kimlikleri köprü tarafından gelen kolun pusula yönünden üretilir: K2_N, K2_SE ...
 main_road_name: Gazanfer Bilge Bulvarı
+
+# Ağ üretimi (scripts/build_network.py -> netconvert)
+build:
+  vclass: passenger            # ağda tutulacak araç sınıfı
+  tls_cycle_s: 90              # üretilen sabit planın (P0) döngü süresi
+  match_radius_m: 80           # bir TLS'in K kavşağına atanması için en fazla uzaklık
+
+# Ağ üretiminden sonraki kısa kontrol simülasyonu (build_network.py --smoke-test).
+# Araçlar sadece ağın kenarlarından girer; mahalle içi rastgele rotalar ağı kilitliyor.
+smoke_test:
+  trips_end_s: 1800            # bu süreye kadar araç üretilir
+  period_s: 3.0                # kaç saniyede bir araç (3.0 = saatte ~1200 araç)
+  min_distance_m: 300          # bir yolculuğun en kısa düz uzaklığı
+  sim_end_s: 2400              # simülasyon bitişi (son araçların çıkması için pay)
+  time_to_teleport_s: 300      # bu kadar sıkışan araç ışınlanır (kilitlenme göstergesi)
+  seed: 42

@@ -30,7 +30,7 @@ Bu dosya servislerin birbirine ne gönderdiğini tanımlar. **Bir alanı değiş
 | Topic | Üretici → Tüketici | Sıklık |
 |---|---|---|
 | `traffic.raw` | sumo_bridge → spark_job | Her simülasyon saniyesinde, her yaklaşım için 1 mesaj |
-| `traffic.metrics` | spark_job → decision_service, ClickHouse | Her pencere kapanışında, her yaklaşım için 1 mesaj |
+| `traffic.metrics` | spark_job → decision_service, ClickHouse | Her pencere kapanışında, her yaklaşım için 1 mesaj + her kavşak için 1 toplam mesajı (`approach = "ALL"`) |
 | `signal.commands` | decision_service → sumo_bridge, ClickHouse | Sadece plan değişikliği kararı verildiğinde |
 | `signal.applied` | sumo_bridge → ClickHouse | Her uygulanan komut için 1 mesaj |
 
@@ -86,6 +86,44 @@ Topic adları kodda sabit yazılmaz; `.env` içindeki `TOPIC_*` değişkenlerind
 ```
 
 Pencere: `WINDOW_SECONDS` (varsayılan 15 s), olay zamanına (`event_time_ms`) göre, watermark `WATERMARK_SECONDS`.
+
+Spark her pencere için iki tür kayıt üretir. İkisi de aynı topic'e, aynı alanlarla yazılır:
+
+| Kayıt | `approach` | Kimin işine yarar |
+|---|---|---|
+| Yaklaşım kaydı | `K2_N`, `K2_SE` … | Karar servisi: hangi kolun yoğun olduğunu bulur (ana yön mü, yan yol mu → P1/P2/P3) |
+| Kavşak toplamı | `ALL` | Kavşağın genel yoğunluk seviyesi (LOW/MEDIUM/HIGH), Grafana kavşak panelleri, deney analizi |
+
+Kavşak toplamındaki (`approach = "ALL"`) alanlar, aynı penceredeki o kavşağa ait kayıtlardan şöyle hesaplanır:
+
+| Alan | Hesap |
+|---|---|
+| `avg_queue` | Yaklaşımların `avg_queue` **toplamı** (kavşakta bekleyen toplam araç) |
+| `avg_wait` | Yaklaşımların `avg_wait` **toplamı** |
+| `avg_speed` | Penceredeki ham kayıtlardan, araç sayısına (`veh_count`) göre ağırlıklı ortalama; hiç araç yoksa `null` |
+| `avg_occupancy` | Yaklaşımların `avg_occupancy` düz ortalaması |
+| `sample_count` | Yaklaşımların `sample_count` toplamı |
+| `max_produced_at_ms` | Yaklaşımların en büyüğü (gecikme ölçümü bozulmasın diye) |
+
+```json
+{
+  "run_id": "S2_adaptive_seed1",
+  "tls_id": "K2",
+  "approach": "ALL",
+  "window_start_ms": 1766000300000,
+  "window_end_ms": 1766000315000,
+  "avg_queue": 19.6,
+  "avg_wait": 131.8,
+  "avg_speed": 3.4,
+  "avg_occupancy": 0.38,
+  "sample_count": 45,
+  "max_produced_at_ms": 1766000065410,
+  "emitted_at_ms": 1766000065990
+}
+```
+
+Tüketiciler bu iki kaydı `approach` alanına bakarak ayırır. Yaklaşım ortalaması hesaplayan sorgularda
+`approach != 'ALL'` filtresi unutulmamalıdır; yoksa toplam iki kez sayılır.
 
 ### `signal.commands`
 
