@@ -1,0 +1,12 @@
+# Bu klasördeki dashboard JSON dosyalarını Grafana'ya yükler.
+apiVersion: 1
+
+providers:
+  - name: traffic
+    folder: ""
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: false

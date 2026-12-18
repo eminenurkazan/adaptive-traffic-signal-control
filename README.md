@@ -73,17 +73,23 @@ docker compose run --rm sumo python scripts/build_network.py --update-config --s
 # 3) Senaryo x seed rota dosyalarını üret (config/experiments.yaml)
 docker compose run --rm sumo python scripts/build_routes.py --all
 
-# 4) Kafka'yı başlat (topic'ler otomatik oluşturulur)
-docker compose up -d
+# 4) Veri hattını başlat: Kafka, Spark, ClickHouse, Grafana, Kafka UI
+#    (--wait: tüm healthcheck'ler geçene kadar bekler, ilk seferde imaj indirme + Spark derlemesi)
+docker compose --profile full up -d --wait
 
-# 5) Bir simülasyon koşusu: SUMO ölçümleri traffic.raw topic'ine akar (.env: SCENARIO, SEED, SIM_SPEED)
+# 5) Bir simülasyon koşusu: SUMO ölçümleri traffic.raw'a akar (.env: SCENARIO, SEED, SIM_SPEED)
 docker compose --profile sim up sumo-bridge
-
-# 6) Tüm servisler (Kafka UI dahil)
-docker compose --profile full up -d
 ```
 
-Kafka UI: http://localhost:8080
+Sadece Kafka gereken hafif kurulum (~1 GB RAM): `docker compose up -d`.
+
+| Arayüz | Adres | Not |
+|---|---|---|
+| Grafana | http://localhost:3000 | Dashboard açılışta gelir; düzenlemek için `admin` / `admin` (`.env`) |
+| Kafka UI | http://localhost:8080 | Topic'ler ve mesajlar |
+| ClickHouse | http://localhost:8123 | `traffic` veritabanı, kullanıcı `.env`'de (bkz. `clickhouse/README.md`) |
+
+Arka arkaya koşularda Spark job her koşudan önce sıfırlanmalı (bkz. `services/spark_job/README.md`).
 
 ## Veri kaynakları ve üçüncü taraf yazılımlar
 

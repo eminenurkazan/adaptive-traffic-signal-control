@@ -17,8 +17,11 @@ import os
 import sys
 import time
 
+from pathlib import Path
+
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
+from pyspark.sql.streaming import StreamingQueryListener
 from pyspark.sql.types import DoubleType, LongType, StringType, StructField, StructType
 
 
@@ -35,6 +38,8 @@ WATERMARK_SECONDS = int(env("WATERMARK_SECONDS", "5"))
 SHUFFLE_PARTITIONS = env("SPARK_SHUFFLE_PARTITIONS", "3")
 STARTING_OFFSETS = env("SPARK_STARTING_OFFSETS", "latest")
 CHECKPOINT_DIR = env("SPARK_CHECKPOINT_DIR", "/opt/spark/work-dir/checkpoints/metrics")
+# Docker healthcheck bu dosyanın son değişme zamanına bakar (bkz. docker-compose.yml)
+HEARTBEAT_FILE = Path(env("SPARK_HEARTBEAT_FILE", "/tmp/spark_job_heartbeat"))
 
 ALL_APPROACH = "ALL"
 DECIMALS = 3
@@ -67,6 +72,25 @@ METRIC_FIELDS = [
 
 def log(msg: str) -> None:
     print(f"[spark_job] {msg}", flush=True)
+
+
+class Heartbeat(StreamingQueryListener):
+    """Sorgu her ilerleme bildirdiğinde (veri yokken de ~10 s'de bir) kalp atışı dosyasına dokunur."""
+
+    def _beat(self) -> None:
+        HEARTBEAT_FILE.touch()
+
+    def onQueryStarted(self, event) -> None:
+        self._beat()
+
+    def onQueryProgress(self, event) -> None:
+        self._beat()
+
+    def onQueryIdle(self, event) -> None:
+        self._beat()
+
+    def onQueryTerminated(self, event) -> None:
+        log(f"sorgu durdu: {event.exception or 'hata yok'}")
 
 
 def build_spark() -> SparkSession:
@@ -191,6 +215,7 @@ def main() -> int:
         f"checkpoint={CHECKPOINT_DIR}"
     )
     spark = build_spark()
+    spark.streams.addListener(Heartbeat())
     query = (
         windowed_approaches(read_raw(spark))
         .writeStream.outputMode("append")

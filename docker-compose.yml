@@ -3,7 +3,7 @@
 # Tüm servisler:
 #   docker compose --profile full up -d
 #
-# TODO (veri hattı): clickhouse, grafana servisleri eklenecek.
+# Arayüzler: Grafana http://localhost:3000 · Kafka UI http://localhost:8080 · ClickHouse http://localhost:8123
 # TODO (karar): decision_service servisi eklenecek.
 # Simülasyon koşusu (profil "sim"): docker compose --profile sim up sumo-bridge
 
@@ -30,6 +30,7 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xmx512m -Xms512m}
+    mem_limit: ${KAFKA_MEM_LIMIT:-1g}
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       interval: 10s
@@ -119,6 +120,7 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    mem_limit: ${KAFKA_UI_MEM_LIMIT:-768m}
 
   # traffic.raw -> 15 s pencere -> traffic.metrics (services/spark_job/job.py)
   spark-job:
@@ -145,7 +147,88 @@ services:
       SPARK_STARTING_OFFSETS: ${SPARK_STARTING_OFFSETS:-latest}
     volumes:
       - spark-checkpoints:/opt/spark/work-dir/checkpoints
+    mem_limit: ${SPARK_MEM_LIMIT:-2560m}
+    # job.py her ilerleme olayında (veri yokken de ~10 s'de bir) bu dosyaya dokunur
+    healthcheck:
+      test: ["CMD-SHELL", "test $$(( $$(date +%s) - $$(stat -c %Y /tmp/spark_job_heartbeat) )) -lt 60"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 90s
+    restart: unless-stopped
+
+  # 4 topic'i Kafka engine + materialized view ile kendisi okur (clickhouse/init.sql).
+  # HTTP: http://localhost:8123 (analiz betikleri / dışa aktarma için)
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    container_name: clickhouse
+    profiles: ["full"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    ports:
+      - "8123:8123"
+    environment:
+      CLICKHOUSE_DB: traffic
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-traffic}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 0
+      KAFKA_BOOTSTRAP_INTERNAL: ${KAFKA_BOOTSTRAP_INTERNAL:-kafka:9092}
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS:-signal.commands}
+      TOPIC_APPLIED: ${TOPIC_APPLIED:-signal.applied}
+      CLICKHOUSE_KAFKA_FLUSH_MS: ${CLICKHOUSE_KAFKA_FLUSH_MS:-1000}
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./clickhouse/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./clickhouse/init.sql:/opt/clickhouse-init/init.sql:ro
+    ulimits:
+      nofile: {soft: 262144, hard: 262144}
+    mem_limit: ${CLICKHOUSE_MEM_LIMIT:-1536m}
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user \"$$CLICKHOUSE_USER\" --password \"$$CLICKHOUSE_PASSWORD\" -q 'SELECT 1' > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  # Dashboard: http://localhost:3000 (grafana/provisioning: veri kaynağı + dashboard, elle ayar yok)
+  grafana:
+    image: grafana/grafana:12.3.0
+    container_name: grafana
+    profiles: ["full"]
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource@4.26.0
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/traffic.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-traffic}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    mem_limit: ${GRAFANA_MEM_LIMIT:-512m}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     restart: unless-stopped
 
 volumes:
   spark-checkpoints:
+  clickhouse-data:
+  grafana-data:

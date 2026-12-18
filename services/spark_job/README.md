@@ -17,6 +17,8 @@ ve `traffic.metrics`'e yazar. Karar vermez.
 | Mesaj anahtarı | `tls_id` |
 | Checkpoint | `spark-checkpoints` volume'u (`/opt/spark/work-dir/checkpoints`) |
 | Teslim garantisi | En az bir kez (Kafka'ya toplu yazım); yeniden başlatmada son batch tekrar yazılabilir |
+| Sağlık kontrolü | Job her ilerleme olayında (veri yokken de ~10 s'de bir) `/tmp/spark_job_heartbeat`'e dokunur; 60 s güncellenmezse container `unhealthy` |
+| Bellek | `SPARK_DRIVER_MEMORY` (JVM heap, 1g) + container limiti `SPARK_MEM_LIMIT` (2560m); ölçülen kullanım 1,1–1,8 GB |
 
 Ayarlar (`.env` → `docker-compose.yml`): `KAFKA_BOOTSTRAP_INTERNAL`, `TOPIC_RAW`, `TOPIC_METRICS`,
 `WINDOW_SECONDS`, `WATERMARK_SECONDS`, `SPARK_MASTER`, `SPARK_DRIVER_MEMORY`,

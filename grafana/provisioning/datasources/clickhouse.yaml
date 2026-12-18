@@ -1,0 +1,19 @@
+# ClickHouse veri kaynağı (elle eklenmez; Grafana açılışta bu dosyadan kurar).
+# Kullanıcı / parola .env'den gelir (CLICKHOUSE_USER, CLICKHOUSE_PASSWORD -> docker-compose).
+apiVersion: 1
+
+datasources:
+  - name: ClickHouse
+    uid: clickhouse
+    type: grafana-clickhouse-datasource
+    isDefault: true
+    editable: false
+    jsonData:
+      host: clickhouse
+      port: 9000
+      protocol: native
+      secure: false
+      username: $CLICKHOUSE_USER
+      defaultDatabase: traffic
+    secureJsonData:
+      password: $CLICKHOUSE_PASSWORD
