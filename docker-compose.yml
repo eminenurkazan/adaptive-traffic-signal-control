@@ -3,7 +3,7 @@
 # Tüm servisler:
 #   docker compose --profile full up -d
 #
-# TODO (veri hattı): spark_job, clickhouse, grafana servisleri eklenecek.
+# TODO (veri hattı): clickhouse, grafana servisleri eklenecek.
 # TODO (karar): decision_service servisi eklenecek.
 # Simülasyon koşusu (profil "sim"): docker compose --profile sim up sumo-bridge
 
@@ -119,3 +119,33 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+
+  # traffic.raw -> 15 s pencere -> traffic.metrics (services/spark_job/job.py)
+  spark-job:
+    build:
+      context: .
+      dockerfile: services/spark_job/Dockerfile
+    image: adaptive-traffic/spark-job:3.5.7
+    container_name: spark-job
+    profiles: ["full"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_INTERNAL: ${KAFKA_BOOTSTRAP_INTERNAL:-kafka:9092}
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      WINDOW_SECONDS: ${WINDOW_SECONDS:-15}
+      WATERMARK_SECONDS: ${WATERMARK_SECONDS:-5}
+      SPARK_MASTER: ${SPARK_MASTER:-local[2]}
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-1g}
+      SPARK_SHUFFLE_PARTITIONS: ${SPARK_SHUFFLE_PARTITIONS:-3}
+      SPARK_STARTING_OFFSETS: ${SPARK_STARTING_OFFSETS:-latest}
+    volumes:
+      - spark-checkpoints:/opt/spark/work-dir/checkpoints
+    restart: unless-stopped
+
+volumes:
+  spark-checkpoints:
