@@ -4,7 +4,8 @@
 #   docker compose --profile full up -d
 #
 # TODO (veri hattı): spark_job, clickhouse, grafana servisleri eklenecek.
-# TODO (simülasyon & karar): sumo_bridge, decision_service servisleri eklenecek.
+# TODO (karar): decision_service servisi eklenecek.
+# Simülasyon koşusu (profil "sim"): docker compose --profile sim up sumo-bridge
 
 name: adaptive-traffic
 
@@ -72,6 +73,39 @@ services:
     volumes:
       - .:/work
     working_dir: /work
+
+  # SUMO - Kafka köprüsü: simülasyonu çalıştırır, ölçümleri traffic.raw'a yazar, koşu bitince çıkar.
+  # Ön koşul (bir kez): ağ + yaklaşımlar ve rotalar (bkz. README "Hızlı başlangıç").
+  #   docker compose --profile sim up sumo-bridge
+  #   docker compose run --rm -e SCENARIO=S2 -e SEED=2 sumo-bridge
+  sumo-bridge:
+    image: adaptive-traffic/sumo:1.28.0
+    build:
+      context: .
+      dockerfile: docker/sumo/Dockerfile
+    container_name: sumo-bridge
+    profiles: ["sim"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    volumes:
+      - .:/work
+    working_dir: /work
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_INTERNAL:-kafka:9092}
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS:-signal.commands}
+      TOPIC_APPLIED: ${TOPIC_APPLIED:-signal.applied}
+      SUMO_CONFIG: ${SUMO_CONFIG:-sumo/izmit.sumocfg}
+      NETWORK_FILE: ${NETWORK_FILE:-config/network.yaml}
+      SIM_END: ${SIM_END:-1800}
+      SIM_STEP: ${SIM_STEP:-1}
+      SIM_SPEED: ${SIM_SPEED:-5}
+      SCENARIO: ${SCENARIO:-S1}
+      CONTROL_MODE: ${CONTROL_MODE:-adaptive}
+      SEED: ${SEED:-1}
+    command: ["python", "services/sumo_bridge/bridge.py"]
+    restart: "no"
 
   kafka-ui:
     image: kafbat/kafka-ui:latest

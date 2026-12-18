@@ -34,6 +34,20 @@ Durum sütunu: **Öneri** = henüz onaylanmadı · **Karar** = ekip onayladı.
 | Trafik testi (1800 araç/saat) | Sıkışma başlıyor, ort. bekleme 91 s → S2 için uygun yoğunluk aralığı |
 | Not | Rastgele (mahalle içi) rotalarla ağ kilitleniyor; senaryo talepleri ağın kenarlarından tanımlanmalı |
 
+### Trafik talebi ve ölçüm (18.12.2026)
+
+| Konu | Karar | Durum |
+|---|---|---|
+| Talep modeli | Arka plan: ağın kenarından girip kenarından çıkan rastgele yolculuklar, ortalama 5 s'de 1 araç (≈720 araç/saat). Ana yol koridoru: Gazanfer Bilge Blv. boyunca her yönde 400 araç/saat. Yan yollar: her yan yol kolunun başından ana yola, kol başına 100 araç/saat. Hepsi Poisson geliş. Ayarlar `config/experiments.yaml` → `demand` | Öneri |
+| S2 uygulaması | Koridor akışı 600.–1200. saniyeler arasında ×1,8; arka plan değişmez | Öneri |
+| Seçim testi (sabit plan, 3 seed) | S1: ort. bekleme 45–59 s, kilitlenme yok. S2: 66–92 s, her seed'de S1'den belirgin yüksek. Arka plan/koridor için 5, yan yol için 4 ayar denendi; diğerleri ya S2'yi ayırt etmedi ya da ağı kilitledi (yan yol 200 araç/saatte S2'de 69 araç yolda kaldı) | — |
+| Adil karşılaştırma | Aynı senaryo + seed her zaman aynı rota dosyasını üretir (`scripts/build_routes.py`); sabit ve adaptif koşular birebir aynı araçları görür. S3'ün rotaları S1 ile aynıdır, fark sadece şerit kapanmasıdır | Öneri |
+| K2 model sadeleştirmesi | Güneydoğudan gelip orta refüjden yan yola sola dönüş için netconvert 0,1 m'lik bir bağlantı üretiyor; orada ışık bekleyen tek araç ana yolu kilitliyordu (S1'de 38 araç simülasyon bitince hâlâ bekliyordu). Bu bağlantı kenarı (`228653471#0`) ağdan çıkarıldı; o yöne gidecek araçlar başka yoldan dolaşıyor | Öneri |
+| Denenen ve vazgeçilen | K2'nin düğümlerini tek kavşakta birleştirmek: ana yol araçları kavşaktan iki kez geçip ortada kaldı, ağ kilitlendi | — |
+| Yaklaşım tanımı | Işığın kontrol ettiği giriş kenarı + aynı yol boyunca geriye ≥100 m. Ad, kolun pusula yönü (aracın geldiği taraf). Sonuç: K1: E, NW, SE · K2: NW, SE, SW · K3: E, N, S, W. Her kavşakta 2 ana yol kolu var. Liste: `sumo/net/approaches.json` | Öneri |
+| Ölçüm ayrıntısı | Kuyruk = hızı 0,1 m/s altındaki araç. Doluluk şerit uzunluğuna göre ağırlıklı (SUMO 1.28 bu değeri zaten 0–1 oranı verir). Araç yoksa hız `null` | Karar |
+| Bilinen durum | Yan yol talebi eklendikten sonra yan yollarda ortalama kuyruk 0,2–1,5 araç (önce ≈ 0); ana yolda 1–20, en yoğun kol K2_SE. Yan yollar için ana yolla aynı eşik kullanılırsa P2 (yan yol öncelikli) nadiren devreye girer; eşik kalibrasyonunda (D1) yan yol ve ana yol için ayrı eşik düşünülmeli | Konuşulacak |
+
 Seçim gerekçesi: aynı bulvar üzerinde art arda 3 ışıklı kavşak; ışıklar OSM'de işaretli;
 raylı sistem / hemzemin geçit / ışıklı yaya geçidi yok; bölünmüş bulvar (S2 ve S3 için uygun).
 Elenen adaylar: Gazi Mustafa Kemal Blv. (tramvay hemzemin geçidi), sahil yolu
@@ -44,7 +58,7 @@ Elenen adaylar: Gazi Mustafa Kemal Blv. (tramvay hemzemin geçidi), sahil yolu
 | Konu | Karar | Durum |
 |---|---|---|
 | Python | 3.12.x (servisler Docker içinde kendi imajlarıyla çalışır) | Karar |
-| SUMO | 1.28.0, Docker imajı `ghcr.io/eclipse-sumo/sumo:1.28.0` (Windows'ta Akıllı Uygulama Denetimi SUMO programlarını engelleyebildiği için) | Karar |
+| SUMO | 1.28.0, projenin kendi Docker imajında (`docker/sumo/Dockerfile`: python:3.12-slim + `eclipse-sumo` paketi; resmi 1,5 GB imajdan çok küçük). Windows'ta Akıllı Uygulama Denetimi SUMO programlarını engelleyebildiği için | Karar |
 | Python paketleri | `requirements-dev.txt` içinde sabit sürümler; `sumolib`/`traci` = SUMO sürümü | Karar |
 | Kafka istemcisi | `kafka-python` (saf Python; Windows uygulama denetimine takılmaz) | Karar |
 | Kafka | `apache/kafka` imajı, KRaft modu (ZooKeeper yok), tek broker | Karar |

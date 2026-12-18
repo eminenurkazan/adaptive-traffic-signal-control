@@ -22,14 +22,31 @@ intersections:
     # netconvert bu kavşağı ayrık şeritlerde 3 ayrı düğüm olarak üretiyor ve OSM'deki
     # ışıkları taşımıyor. Işık bu OSM düğümlerine elle konur ve tek TLS olarak birleştirilir.
     force_tls_nodes: ["2373102293", "2373102295", "2373102297"]
+    # Model sadeleştirmesi: güneydoğudan gelip orta refüjden yan yola sola dönüş için netconvert
+    # 0,1 m'lik bir bekleme alanı üretiyor; orada ışık bekleyen tek araç ana yolu kilitliyor.
+    # Bu bağlantı kenarı çıkarılır, o yöne gidecek araçlar başka yoldan dolaşır (bkz. decisions.md).
+    remove_edges: ["228653471#0"]
   K3:
     sumo_tls_id: "GS_cluster_2361149825_2361149827_2363276310_2363276311"
     description: Gazanfer Bilge Blv. x mahalle sokakları (4 kollu)
     approx_lat_lon: [40.7782, 29.9378]
 
 # Ana yön: Gazanfer Bilge Bulvarı (kuzeybatı - güneydoğu). P1 planı bu yöne öncelik verir.
-# Yaklaşım (approach) kimlikleri köprü tarafından gelen kolun pusula yönünden üretilir: K2_N, K2_SE ...
+# Yaklaşım (approach) kimlikleri gelen kolun pusula yönünden üretilir: K2_NW, K2_SE ... (bkz. approaches)
 main_road_name: Gazanfer Bilge Bulvarı
+
+# Ana yol koridoru: üç kavşaktan da geçen akışın ağa giriş ve çıkış kenarları (SUMO edge kimliği).
+# Rotalar (scripts/build_routes.py) bu iki yönde ayrıca ana yol akışı üretir.
+corridor:
+  - {name: KB-GD, from_edge: "122584334#2", to_edge: "1066974695#1"}   # Prof. Baki Komsuoğlu Blv. -> Gazanfer Bilge Blv. güneydoğu ucu
+  - {name: GD-KB, from_edge: "122585867#0", to_edge: "217136189#0"}    # Gazanfer Bilge Blv. güneydoğu ucu -> Prof. Baki Komsuoğlu Blv.
+
+# Yaklaşım (kavşağa giren kol) tanımı. Bir yaklaşım, ışığın kontrol ettiği giriş kenarı ve
+# ondan geriye doğru detect_length_m metre içindeki yollardır (kısa bağlantı kenarlarında
+# kuyruk ölçülebilsin diye). build_network.py sonucu approaches_file'a yazar.
+approaches:
+  detect_length_m: 100
+  approaches_file: sumo/net/approaches.json
 
 # Ağ üretimi (scripts/build_network.py -> netconvert)
 build:

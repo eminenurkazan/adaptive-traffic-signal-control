@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tüm koşularda ortak SUMO ayarları.
+     Ağ, rota dosyası, seed, adım uzunluğu ve çıktı dosyalarını sumo_bridge koşuya göre ekler
+     (ağ: config/network.yaml, rota: config/experiments.yaml, diğerleri: .env). -->
+<configuration>
+    <processing>
+        <!-- 300 s kıpırdamayan araç ışınlanır; ışınlanma sayısı kilitlenme göstergesidir -->
+        <time-to-teleport value="300"/>
+        <ignore-route-errors value="true"/>
+    </processing>
+    <report>
+        <no-step-log value="true"/>
+        <duration-log.statistics value="true"/>
+    </report>
+    <output>
+        <!-- Koşu sonunda yolda kalan araçlar da tripinfo'ya yazılır (adil karşılaştırma için) -->
+        <tripinfo-output.write-unfinished value="true"/>
+        <!-- Her araç için CO2 / yakıt (tripinfo içindeki emissions alanı) -->
+        <device.emissions.probability value="1"/>
+    </output>
+</configuration>

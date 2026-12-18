@@ -70,10 +70,16 @@ docker compose --profile tools build sumo
 # 2) SUMO ağını OSM verisinden üret, K1-K3 ışıklarını eşleştir, kısa trafik testi yap
 docker compose run --rm sumo python scripts/build_network.py --update-config --smoke-test
 
-# 3) Kafka'yı başlat (topic'ler otomatik oluşturulur)
+# 3) Senaryo x seed rota dosyalarını üret (config/experiments.yaml)
+docker compose run --rm sumo python scripts/build_routes.py --all
+
+# 4) Kafka'yı başlat (topic'ler otomatik oluşturulur)
 docker compose up -d
 
-# 4) Tüm servisler (Kafka UI dahil)
+# 5) Bir simülasyon koşusu: SUMO ölçümleri traffic.raw topic'ine akar (.env: SCENARIO, SEED, SIM_SPEED)
+docker compose --profile sim up sumo-bridge
+
+# 6) Tüm servisler (Kafka UI dahil)
 docker compose --profile full up -d
 ```
 

@@ -10,6 +10,7 @@ venv/
 
 # SUMO çıktıları (her koşuda yeniden üretilir)
 sumo/net/*.net.xml
+sumo/net/*.json
 sumo/routes/generated/
 sumo/out/
 *.tripinfo.xml

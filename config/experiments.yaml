@@ -6,6 +6,20 @@ warmup_s: 300
 seeds: [1, 2, 3]
 control_modes: [fixed, adaptive]   # ekstra: actuated
 
+# Trafik talebi (scripts/build_routes.py). Aynı senaryo + seed her zaman aynı rota dosyasını üretir.
+route_file: sumo/routes/generated/{scenario}_seed{seed}.rou.xml
+demand:
+  # Arka plan: ağın kenarlarından girip kenarlarından çıkan rastgele yolculuklar.
+  # Mahalle içinden başlayan yolculuklar ağı kilitlediği için kullanılmıyor (bkz. decisions.md).
+  background_period_s: 5.0      # ortalama kaç saniyede bir araç (5.0 = saatte ~720 araç)
+  background_min_distance_m: 300
+  # Ana yol koridoru (config/network.yaml -> corridor): her yön için saatlik araç
+  corridor_veh_per_hour: 400
+  # Yan yollar: her yan yol kolunun başından ana yola çıkan akış, kol başına saatlik araç
+  side_street_veh_per_hour: 100
+  # Seçim (18.12.2026, sabit plan, 3 seed): S1 bekleme 45-59 s, kilitlenme yok; S2 66-92 s,
+  # her seed'de S1'den belirgin yüksek. Yan yol 200 araç/saatte S2 kilitleniyor. Bkz. decisions.md.
+
 scenarios:
   S1:
     name: Normal trafik (baz senaryo)
@@ -13,6 +27,7 @@ scenarios:
   S2:
     name: Talep artışı
     description: Ana yönde (Gazanfer Bilge Blv.) talep belirli aralıkta artar.
+    # Koridor akışı (iki yön) bu aralıkta factor ile çarpılır; arka plan trafiği değişmez.
     surge:
       start_s: 600
       end_s: 1200

@@ -4,8 +4,11 @@ Kullanım (repo kök dizininden):
     python scripts/build_network.py                  # ağı üret, ışıkları listele
     python scripts/build_network.py --update-config  # eşleşen TLS kimliklerini config/network.yaml'a yaz
     python scripts/build_network.py --smoke-test     # + rastgele trafikle kısa simülasyon testi
+
+Eşleşme tamsa kavşak yaklaşımlarını (kolları) da approaches.approaches_file'a yazar.
 """
 import argparse
+import json
 import math
 import os
 import re
@@ -31,6 +34,9 @@ def find_sumo_home() -> Path:
 SUMO_HOME = find_sumo_home()
 sys.path.append(str(SUMO_HOME / "tools"))
 import sumolib  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "services" / "sumo_bridge"))
+from approaches import build_approaches  # noqa: E402
 
 EXE = ".exe" if os.name == "nt" else ""
 
@@ -67,6 +73,10 @@ def build_net(cfg: dict) -> Path:
     # netconvert'in atladığı ışıklar config'den elle eklenir (bkz. force_tls_nodes)
     forced = [n for k in cfg["intersections"].values() for n in k.get("force_tls_nodes", [])]
     extra = ["--tls.set", ",".join(forced)] if forced else []
+    # Modelde sorun çıkaran kısa bağlantı kenarları çıkarılır (bkz. remove_edges)
+    removed = [e for k in cfg["intersections"].values() for e in k.get("remove_edges", [])]
+    if removed:
+        extra += ["--remove-edges.explicit", ",".join(removed)]
     b = cfg["build"]
     run([
         binary("netconvert"),
@@ -134,6 +144,20 @@ def update_config(path: Path, matches: dict[str, dict | None]) -> None:
     print(f"{path.relative_to(ROOT)} güncellendi.")
 
 
+def write_approaches(cfg: dict, net_path: Path, tls_ids: dict[str, str]) -> None:
+    ac = cfg["approaches"]
+    net = sumolib.net.readNet(str(net_path), withPrograms=True)
+    data = build_approaches(net, tls_ids, cfg.get("main_road_name"), ac["detect_length_m"],
+                            cfg["build"]["vclass"])
+    out = ROOT / ac["approaches_file"]
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\n== Yaklaşımlar (geriye {ac['detect_length_m']} m) -> {out.relative_to(ROOT)} ==")
+    for kid, k in data.items():
+        for name, a in k["approaches"].items():
+            print(f"  {name:6s} {'ana yol' if a['main_road'] else 'yan yol'}  yön={a['bearing_deg']:3d}°  "
+                  f"şerit={len(a['lanes'])}  kenar={len(a['edges'])}")
+
+
 def smoke_test(net_path: Path, st: dict) -> None:
     out = ROOT / "sumo" / "out"
     out.mkdir(parents=True, exist_ok=True)
@@ -177,6 +201,10 @@ def main() -> None:
 
     if args.update_config:
         update_config(cfg_path, matches)
+    if all(matches.values()):
+        write_approaches(cfg, net_path, {k: t["id"] for k, t in matches.items()})
+    else:
+        print("UYARI: K1-K3 eşleşmesi eksik, yaklaşım dosyası yazılmadı.")
     if args.smoke_test:
         st = dict(cfg["smoke_test"])
         if args.period is not None:

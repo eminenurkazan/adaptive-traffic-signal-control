@@ -19,10 +19,11 @@ Bu dosya servislerin birbirine ne gönderdiğini tanımlar. **Bir alanı değiş
 | Ne | Biçim | Örnek |
 |---|---|---|
 | Kavşak | `K1`, `K2`, `K3` (SUMO TLS kimliği ile eşleşmesi `config/network.yaml` içinde) | `K2` |
-| Yaklaşım (kavşağa giren kol) | `<kavşak>_<pusula yönü>`; yön, aracın **geldiği** taraftır | `K2_N` |
+| Yaklaşım listesi | Hangi şeritlerin hangi yaklaşıma ait olduğu ve ana yol / yan yol bilgisi: `sumo/net/approaches.json` (`scripts/build_network.py` üretir) | `K2_NW`: ana yol |
+| Yaklaşım (kavşağa giren kol) | `<kavşak>_<pusula yönü>` (N, NE, E, SE, S, SW, W, NW); yön, aracın **geldiği** taraftır | `K2_NW` |
 | Sinyal planı | `P0` sabit · `P1` ana yön öncelikli · `P2` yan yol öncelikli · `P3` uzun döngü | `P1` |
 | Senaryo | `S1` normal · `S2` talep artışı · `S3` kapasite azalması | `S2` |
-| Kontrol modu | `fixed` · `adaptive` (· ekstra: `actuated`) | `adaptive` |
+| Kontrol modu | `fixed` · `adaptive` (· ekstra: `actuated`; geliştirme için sahte veri: `mock`) | `adaptive` |
 | Koşu kimliği | `<senaryo>_<mod>_seed<n>` | `S2_adaptive_seed1` |
 
 ## Topic'ler
@@ -44,7 +45,7 @@ Topic adları kodda sabit yazılmaz; `.env` içindeki `TOPIC_*` değişkenlerind
   "scenario": "S2",
   "control_mode": "adaptive",
   "tls_id": "K2",
-  "approach": "K2_N",
+  "approach": "K2_NW",
   "sim_time": 312.0,
   "event_time_ms": 1766000312000,
   "produced_at_ms": 1766000062417,
@@ -61,10 +62,10 @@ Topic adları kodda sabit yazılmaz; `.env` içindeki `TOPIC_*` değişkenlerind
 |---|---|---|
 | `queue_len` | Yaklaşımdaki duran araç sayısı (hız < 0,1 m/s) | `lane.getLastStepHaltingNumber` toplamı |
 | `waiting_time` | Yaklaşımdaki araçların toplam bekleme süresi (s) | `lane.getWaitingTime` toplamı |
-| `mean_speed` | Ortalama hız (m/s) | `lane.getLastStepMeanSpeed`, şeritlerin ortalaması |
-| `occupancy` | Doluluk oranı (0–1) | `lane.getLastStepOccupancy / 100`, şeritlerin ortalaması |
+| `mean_speed` | Ortalama hız (m/s); yaklaşımda araç yoksa `null` | `lane.getLastStepMeanSpeed`, araç sayısına göre ağırlıklı ortalama |
+| `occupancy` | Doluluk oranı (0–1) | `lane.getLastStepOccupancy` (SUMO 1.28'de zaten 0–1), şerit uzunluğuna göre ağırlıklı ortalama |
 | `veh_count` | Yaklaşımdaki araç sayısı | `lane.getLastStepVehicleNumber` toplamı |
-| `active_program` | O anda kavşakta çalışan plan | `trafficlight.getProgram` |
+| `active_program` | O anda kavşakta çalışan plan | `trafficlight.getProgram` (P0–P3 planları eklenene kadar netconvert'in `0` programı) |
 
 ### `traffic.metrics`
 
@@ -72,7 +73,7 @@ Topic adları kodda sabit yazılmaz; `.env` içindeki `TOPIC_*` değişkenlerind
 {
   "run_id": "S2_adaptive_seed1",
   "tls_id": "K2",
-  "approach": "K2_N",
+  "approach": "K2_NW",
   "window_start_ms": 1766000300000,
   "window_end_ms": 1766000315000,
   "avg_queue": 8.4,
@@ -91,7 +92,7 @@ Spark her pencere için iki tür kayıt üretir. İkisi de aynı topic'e, aynı 
 
 | Kayıt | `approach` | Kimin işine yarar |
 |---|---|---|
-| Yaklaşım kaydı | `K2_N`, `K2_SE` … | Karar servisi: hangi kolun yoğun olduğunu bulur (ana yön mü, yan yol mu → P1/P2/P3) |
+| Yaklaşım kaydı | `K2_NW`, `K2_SE` … | Karar servisi: hangi kolun yoğun olduğunu bulur (ana yön mü, yan yol mu → P1/P2/P3) |
 | Kavşak toplamı | `ALL` | Kavşağın genel yoğunluk seviyesi (LOW/MEDIUM/HIGH), Grafana kavşak panelleri, deney analizi |
 
 Kavşak toplamındaki (`approach = "ALL"`) alanlar, aynı penceredeki o kavşağa ait kayıtlardan şöyle hesaplanır:
@@ -134,7 +135,7 @@ Tüketiciler bu iki kaydı `approach` alanına bakarak ayırır. Yaklaşım orta
   "program_id": "P1",
   "previous_program_id": "P0",
   "level": "HIGH",
-  "reason": "K2_N 3 ardışık pencerede HIGH (avg_queue=12.3 >= 10.0)",
+  "reason": "K2_NW 3 ardışık pencerede HIGH (avg_queue=12.3 >= 10.0)",
   "window_end_ms": 1766000315000,
   "source_produced_at_ms": 1766000065410,
   "decided_at_ms": 1766000066120
