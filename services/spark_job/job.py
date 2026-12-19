@@ -81,7 +81,7 @@ class Heartbeat(StreamingQueryListener):
         HEARTBEAT_FILE.touch()
 
     def onQueryStarted(self, event) -> None:
-        self._beat()
+        pass  # okuma konumu ilk ilerlemede kesinlesir; o ana kadar "healthy" sayilmaz
 
     def onQueryProgress(self, event) -> None:
         self._beat()
@@ -214,6 +214,7 @@ def main() -> int:
         f"pencere={WINDOW_SECONDS}s watermark={WATERMARK_SECONDS}s offsets={STARTING_OFFSETS} "
         f"checkpoint={CHECKPOINT_DIR}"
     )
+    HEARTBEAT_FILE.unlink(missing_ok=True)  # onceki calismadan kalan dosya saglikli gostermesin
     spark = build_spark()
     spark.streams.addListener(Heartbeat())
     query = (

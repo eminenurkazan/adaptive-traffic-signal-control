@@ -31,6 +31,7 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xmx512m -Xms512m}
     mem_limit: ${KAFKA_MEM_LIMIT:-1g}
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       interval: 10s
@@ -121,6 +122,7 @@ services:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
     mem_limit: ${KAFKA_UI_MEM_LIMIT:-768m}
+    restart: unless-stopped
 
   # traffic.raw -> 15 s pencere -> traffic.metrics (services/spark_job/job.py)
   spark-job:
