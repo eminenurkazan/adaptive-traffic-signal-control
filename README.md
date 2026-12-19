@@ -46,7 +46,8 @@ formatları: [`docs/contracts.md`](docs/contracts.md). Alınan kararlar: [`docs/
 ├─ clickhouse/               Tablo tanımları
 ├─ grafana/provisioning/     Veri kaynağı ve dashboard tanımları
 ├─ experiments/              Deney koşturma ve analiz betikleri
-├─ scripts/                  Yardımcı betikler (ağ üretimi vb.)
+├─ scripts/                  Yardımcı betikler (ağ üretimi, koşular vb.)
+├─ tests/                    Otomatik testler
 └─ docs/                     Sözleşmeler, kararlar, diyagramlar, rapor
 ```
 
@@ -89,7 +90,23 @@ Sadece Kafka gereken hafif kurulum (~1 GB RAM): `docker compose up -d`.
 | Kafka UI | http://localhost:8080 | Topic'ler ve mesajlar |
 | ClickHouse | http://localhost:8123 | `traffic` veritabanı, kullanıcı `.env`'de (bkz. `clickhouse/README.md`) |
 
-Arka arkaya koşularda Spark job her koşudan önce sıfırlanmalı (bkz. `services/spark_job/README.md`).
+### Deney koşuları
+
+Arka arkaya koşularda Spark job her koşudan önce sıfırlanmalıdır (nedeni: `services/spark_job/README.md`).
+Bu betik sıfırlamayı, koşuyu, veri kaybı kontrolünü ve metriklerin dışa aktarımını sırayla yapar:
+
+```bash
+python scripts/run_adaptive.py --dry-run      # hangi koşular yapılacak
+python scripts/run_adaptive.py                # adaptif 9 koşu (5x hızda yaklaşık 1 saat)
+```
+
+Sistem metrikleri `experiments/results/system_metrics.csv` dosyasına yazılır.
+
+### Testler
+
+```bash
+python -m pytest tests                        # ayrıntı: tests/README.md
+```
 
 ## Veri kaynakları ve üçüncü taraf yazılımlar
 
