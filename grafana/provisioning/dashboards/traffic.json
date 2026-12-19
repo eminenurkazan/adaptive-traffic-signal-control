@@ -410,13 +410,49 @@
       }
     },
     {
+      "id": 19,
+      "type": "alertlist",
+      "title": "Kuyruk alarmları",
+      "description": "Bir yaklaşımın ortalama kuyruğu 3 ardışık pencerede q_high'ı (10) aşınca çalar; koşu bitince kapanır (grafana/provisioning/alerting/queue.yaml).",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 4
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "viewMode": "list",
+        "groupMode": "default",
+        "groupBy": [],
+        "maxItems": 20,
+        "sortOrder": 1,
+        "dashboardAlerts": false,
+        "alertName": "Uzun kuyruk",
+        "alertInstanceLabelFilter": "",
+        "folder": "",
+        "stateFilter": {
+          "firing": true,
+          "pending": false,
+          "noData": false,
+          "normal": false,
+          "error": true,
+          "recovering": false
+        }
+      }
+    },
+    {
       "id": 7,
       "type": "row",
       "title": "Kuyruk ve bekleme (15 s pencereler, traffic.metrics)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 6,
+        "y": 10,
         "w": 24,
         "h": 1
       },
@@ -433,7 +469,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 7,
+        "y": 11,
         "w": 12,
         "h": 8
       },
@@ -502,7 +538,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 7,
+        "y": 11,
         "w": 12,
         "h": 8
       },
@@ -571,7 +607,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 15,
+        "y": 19,
         "w": 24,
         "h": 8
       },
@@ -659,7 +695,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 27,
         "w": 24,
         "h": 1
       },
@@ -676,7 +712,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 28,
         "w": 24,
         "h": 6
       },
@@ -798,7 +834,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 34,
         "w": 12,
         "h": 8
       },
@@ -867,7 +903,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 30,
+        "y": 34,
         "w": 12,
         "h": 8
       },
@@ -901,7 +937,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 42,
         "w": 24,
         "h": 1
       },
@@ -918,7 +954,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 43,
         "w": 12,
         "h": 8
       },
@@ -987,7 +1023,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 39,
+        "y": 43,
         "w": 12,
         "h": 8
       },
@@ -1060,7 +1096,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 51,
         "w": 24,
         "h": 8
       },

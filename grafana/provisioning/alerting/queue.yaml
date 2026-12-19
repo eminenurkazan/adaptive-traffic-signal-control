@@ -1,0 +1,43 @@
+# Uzun kuyruk alarmı: bir yaklaşımın ortalama kuyruğu son 3 pencerenin hepsinde q_high'ı aşarsa çalar.
+# Eşik (10) ve pencere sayısı (3) config/thresholds.yaml ile aynı tutulur: q_high, consecutive_windows
+# (eşiği tests/test_project_files.py denetler). Sadece canlı koşuya bakar: son 1 dakikada gelen pencereler.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: trafik
+    folder: Trafik
+    interval: 10s
+    rules:
+      - uid: long-queue
+        title: Uzun kuyruk
+        condition: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: "{{ $labels.approach }}: kuyruk 3 ardışık pencerede en az {{ printf \"%.1f\" $values.A.Value }} araç"
+        labels:
+          severity: warning
+        data:
+          - refId: A
+            relativeTimeRange: {from: 60, to: 0}
+            datasourceUid: clickhouse
+            model:
+              refId: A
+              editorType: sql
+              queryType: table
+              format: 1
+              rawSql: >-
+                SELECT approach, arrayMin(arraySlice(arrayReverseSort(x -> x.1, groupArray((window_end_ms, avg_queue))), 1, 3).2) AS kuyruk
+                FROM traffic.metrics FINAL
+                WHERE approach != 'ALL' AND emitted_at_ms > toUnixTimestamp64Milli(now64(3)) - 60000
+                GROUP BY run_id, approach HAVING count() >= 3
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [10.0]}
