@@ -44,7 +44,8 @@ Sonuçlar Kafka UI'da (http://localhost:8080) `traffic.metrics` topic'inde gör�
 - **Watermark tüm sorgu için tektir ve geri gitmez.** `SIM_SPEED > 1` iken olay zamanı duvar
   saatinin önüne geçer (1800 s koşu 5× hızda ~1440 s ileride biter). Hemen ardından başlayan
   yeni bir koşunun `event_time_ms` değerleri bu watermark'ın gerisinde kalır ve **düşürülür**.
-  Koşular arasında job sıfırlanmalı (checkpoint silinir, `latest`'ten başlar):
+  Koşular arasında job sıfırlanmalı (checkpoint silinir, `latest`'ten başlar). `scripts/run_adaptive.py`
+  bunu her koşudan önce kendisi yapar; elle yapmak için:
 
   ```bash
   docker compose --profile full rm -sf spark-job

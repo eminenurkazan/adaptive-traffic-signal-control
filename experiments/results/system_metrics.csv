@@ -1,0 +1,3 @@
+run_id,records,wall_s,records_per_s,expected,missing,completeness_pct,spark_p50_ms,spark_p95_ms,commands_applied,e2e_p50_ms,e2e_p95_ms
+S1_fixed_seed1,18000,359.802,50,18000,0,100,1886,2231,,,
+S2_fixed_seed1,18000,359.802,50,18000,0,100,1890,2230,,,
