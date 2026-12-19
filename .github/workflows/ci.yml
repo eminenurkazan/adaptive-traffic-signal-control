@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Paketler
+        run: pip install pytest==9.2.0 pyyaml==6.0.4 pyspark==3.5.7
+      - name: Testler
+        run: python -m pytest tests -v
+      - name: Compose dosyası geçerli mi
+        run: docker compose --profile full --profile sim --profile tools config -q
