@@ -1,0 +1,3 @@
+# Dosyalar Linux container'larında çalışır; Windows'ta da LF satır sonuyla inmeli
+# (CRLF'li bir .sh dosyası container içinde hata verir).
+* text=auto eol=lf
