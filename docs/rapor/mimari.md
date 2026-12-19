@@ -133,15 +133,15 @@ Yol ağı OpenStreetMap'ten alınmıştır (© OpenStreetMap katkıcıları, ODb
 
 | Yazılım | Sürüm | Kullanım | Lisans |
 |---|---|---|---|
-| Eclipse SUMO, TraCI, sumolib | 1.28.0 | Trafik simülasyonu ve kontrolü | EPL-2.0 |
+| Eclipse SUMO, TraCI, sumolib | 1.28.0 | Trafik simülasyonu ve kontrolü | EPL-2.0 veya GPL-2.0+ |
 | Apache Kafka | 3.9.0 | Olay akışı | Apache-2.0 |
 | Apache Spark | 3.5.7 | Akış analizi | Apache-2.0 |
 | ClickHouse | 25.8 | Zaman serisi saklama | Apache-2.0 |
-| Grafana | 12.3.0 | Dashboard ve alarm | AGPL-3.0 |
+| Grafana | 12.3.0 | Dashboard ve alarm | AGPL-3.0-only |
 | Grafana ClickHouse eklentisi | 4.26.0 | Veri kaynağı | Apache-2.0 |
 | Kafbat UI | güncel imaj | Topic inceleme | Apache-2.0 |
 | kafka-python | 3.0.13 | Kafka istemcisi | Apache-2.0 |
 | PyYAML | 6.0.4 | Ayar dosyaları | MIT |
 | pyproj | 3.8.0 | Koordinat dönüşümü | MIT |
-| pandas, matplotlib | 3.1.2, 3.11.2 | Analiz ve grafikler | BSD-3, Matplotlib lisansı (PSF tabanlı) |
+| pandas, matplotlib | 3.1.2, 3.11.2 | Analiz ve grafikler | BSD-3-Clause, Matplotlib lisansı (PSF tabanlı) |
 | pytest | 9.2.0 | Testler | MIT |
