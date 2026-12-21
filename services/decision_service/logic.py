@@ -3,7 +3,9 @@
 Her pencere için:
   1. Her kolun seviyesi (LOW / MEDIUM / HIGH) eşiklerden ve histerezisten bulunur.
   2. Kavşağın seviyesi = kollarının en yüksek seviyesi.
-  3. Hedef plan: ana yol ve/veya yan yol kolu HIGH mı? -> P0 / P1 / P2 / P3.
+  3. Hedef plan: ana yol ve/veya yan yol kolu HIGH mı? -> P1 / P2 / P3. Hiçbiri HIGH değilse
+     varsayılan plana (P0) ancak o anki planın öncelik verdiği kollar LOW'a inince dönülür
+     (plan histerezisi: öncelikli plan işe yarayıp kuyruğu azaltınca hemen geri dönülmesin).
   4. Hedef, `consecutive_windows` pencere üst üste aynıysa ve son değişiklikten bu yana
      `min_control_interval_s` geçtiyse plan değişir ve bir komut üretilir.
 Ayarlar: config/thresholds.yaml.
@@ -80,8 +82,15 @@ class DecisionEngine:
 
         main_high = any(levels[a.name] == "HIGH" for a in approaches if a.main_road)
         side_high = any(levels[a.name] == "HIGH" for a in approaches if not a.main_road)
-        target = self.t.plans["both_high" if main_high and side_high else "main_road_high" if main_high
-                              else "side_road_high" if side_high else "default"]
+        if main_high or side_high:
+            target = self.t.plans["both_high" if main_high and side_high else
+                                  "main_road_high" if main_high else "side_road_high"]
+        else:
+            # öncelik verilen kollar (P1: ana yol, P2: yan yol, P3: hepsi) hâlâ LOW değilse planı koru
+            group = {self.t.plans["main_road_high"]: {True}, self.t.plans["side_road_high"]: {False},
+                     self.t.plans["both_high"]: {True, False}}.get(st.plan, set())
+            busy = [a.name for a in approaches if a.main_road in group and levels[a.name] != "LOW"]
+            target = st.plan if busy else self.t.plans["default"]
 
         if target == st.candidate:
             st.streak += 1
