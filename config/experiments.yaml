@@ -34,8 +34,13 @@ scenarios:
       factor: 1.8
   S3:
     name: Kapasite azalması
-    description: K2 yaklaşımında bir şerit belirli aralıkta kapanır.
+    description: K2 yaklaşımında yol çalışması; bir şerit kapalı, kalan şeritte hız düşük.
+    # K2'nin en yoğun kolu (güneydoğudan gelen ana yol). Rotalar S1 ile aynı. Seçim için bkz. decisions.md:
+    # sadece şerit kapatmak bu ağda gecikmeyi artırmadı (sol şerit kapanınca azalttı bile).
     lane_closure:
-      intersection: K2
+      approach: K2_SE      # sumo/net/approaches.json'daki kol adı
+      lanes: 1             # kolun giriş kenarında kaç şerit kapanır
+      side: right          # right | left
+      speed_kmh: 30        # açık kalan şeridin hız sınırı (yol çalışması)
       start_s: 500
       end_s: 1300

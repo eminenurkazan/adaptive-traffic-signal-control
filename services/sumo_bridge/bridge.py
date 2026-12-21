@@ -29,6 +29,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scenario import ScenarioEvents  # noqa: E402
 
 
 def load_dotenv(path: Path) -> None:
@@ -189,6 +191,7 @@ def main() -> None:
     for k in approaches.values():  # her koşu aynı başlangıç planıyla başlar
         traci.trafficlight.setProgram(k["tls_id"], plans["default_plan"])
     meter = Meter(traci, approaches)
+    events = ScenarioEvents(traci, exp["scenarios"][s["scenario"]], approaches)
     listener = CommandListener(s["bootstrap"], s["topic_commands"], s["run_id"])
     tls_ids = {kid: k["tls_id"] for kid, k in approaches.items()}
     adaptive = s["mode"] == "adaptive"
@@ -204,6 +207,9 @@ def main() -> None:
         while sim_time < s["sim_end"]:
             traci.simulationStep()
             sim_time = traci.simulation.getTime()
+            event = events.step(sim_time)
+            if event:
+                print(f"  t={sim_time:5.0f} s  {event}", flush=True)
             event_ms = run_start_ms + int(sim_time * 1000)
             for kid, name, program, m in meter.read():
                 producer.send(s["topic_raw"], key=kid, value={
