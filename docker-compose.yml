@@ -4,7 +4,6 @@
 #   docker compose --profile full up -d
 #
 # Arayüzler: Grafana http://localhost:3000 · Kafka UI http://localhost:8080 · ClickHouse http://localhost:8123
-# TODO (karar): decision_service servisi eklenecek.
 # Simülasyon koşusu (profil "sim"): docker compose --profile sim up sumo-bridge
 
 name: adaptive-traffic
@@ -108,6 +107,31 @@ services:
       SEED: ${SEED:-1}
     command: ["python", "services/sumo_bridge/bridge.py"]
     restart: "no"
+
+  # Eşik tabanlı karar servisi: traffic.metrics -> signal.commands (services/decision_service).
+  # SUMO köprüsüyle aynı Python imajını kullanır; sadece adaptif koşulara komut gönderir.
+  decision-service:
+    image: adaptive-traffic/sumo:1.28.0
+    build:
+      context: .
+      dockerfile: docker/sumo/Dockerfile
+    container_name: decision-service
+    profiles: ["full"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    volumes:
+      - .:/work:ro
+    working_dir: /work
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_INTERNAL:-kafka:9092}
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      TOPIC_COMMANDS: ${TOPIC_COMMANDS:-signal.commands}
+      THRESHOLDS_FILE: ${THRESHOLDS_FILE:-config/thresholds.yaml}
+      NETWORK_FILE: ${NETWORK_FILE:-config/network.yaml}
+    command: ["python", "services/decision_service/service.py"]
+    mem_limit: ${DECISION_MEM_LIMIT:-256m}
+    restart: unless-stopped
 
   kafka-ui:
     image: kafbat/kafka-ui:latest
