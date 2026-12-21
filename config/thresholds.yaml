@@ -27,7 +27,28 @@ side_road_levels:
 #   K2:
 #     main: {q_med: 6.0, q_high: 14.0}
 #     side: {q_med: 0.5, q_high: 2.0}
-intersections: {}
+# Kalibrasyon: S1 sabit zamanlı, seed [1, 2, 3], kaynak çevrimdışı simülasyon (scripts/calibrate_thresholds.py)
+intersections:
+  K1:
+    main: {q_high: 6.2, q_med: 1.1}
+    side: {q_high: 3.0, q_med: 1.0}
+  K2:
+    main: {q_high: 18.6, q_med: 2.4}
+    side: {q_high: 3.0, q_med: 1.0}
+  K3:
+    main: {q_high: 7.8, q_med: 1.0}
+    side: {q_high: 3.0, q_med: 1.0}
+
+# Kalibrasyon kuralları (scripts/calibrate_thresholds.py)
+calibration:
+  percentile_med: 50
+  percentile_high: 90
+  min_q_med: 1.0      # yan yolda kuyruk çoğu pencerede 0; eşik 0 olursa her pencere MEDIUM/HIGH sayılır
+  min_gap: 1.0        # q_high >= q_med + min_gap
+  # Yan yolda q_high alt sınırı: P1'de yan yol kırmızısı uzayınca 2 araçlık kuyruk normaldir; daha düşük
+  # eşikte P1 <-> P2 salınımı oluyor (21.12 denemesi: alt sınır 2 -> S2'de %9, 3 -> %33, 4 -> %42 kazanç;
+  # 4'te P2 neredeyse hiç seçilmiyor). Bkz. decisions.md
+  min_q_high_side: 3.0
 
 # Histerezis: HIGH'tan çıkmak için kuyruğun q_high * exit_ratio altına
 # (ve doluluğun occ_high * exit_ratio altına) inmesi gerekir. Seviyenin eşik çevresinde

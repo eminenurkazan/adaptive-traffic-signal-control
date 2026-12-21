@@ -102,6 +102,15 @@ python scripts/run_adaptive.py                # adaptif 9 koşu (5x hızda yakla
 
 Sistem metrikleri `experiments/results/system_metrics.csv` dosyasına yazılır.
 
+### Eşik kalibrasyonu ve hızlı doğrulama (veri hattı olmadan)
+
+```bash
+# Kavşak başına eşikler: S1 sabit koşularından p50 / p90 -> config/thresholds.yaml
+docker compose run --rm sumo python scripts/calibrate_thresholds.py
+# Aynı ölçüm + karar mantığıyla tüm senaryolarda sabit / adaptif karşılaştırması (~5 dk)
+docker compose run --rm sumo python scripts/offline_sim.py --compare
+```
+
 ### Testler
 
 ```bash
