@@ -76,7 +76,11 @@ class DecisionEngine:
             thr = self.t.for_approach(tls_id, a.main_road)
             levels[a.name] = approach_level(a, thr, st.levels.get(a.name), self.t.exit_ratio)
             if levels[a.name] == "HIGH":
-                why[a.name] = f"{a.name} HIGH (avg_queue={a.avg_queue:.1f}, eşik {thr['q_high']:g})"
+                if (a.avg_queue or 0) >= thr["q_high"] or (a.avg_occupancy or 0) >= thr["occ_high"]:
+                    why[a.name] = f"{a.name} HIGH (avg_queue={a.avg_queue:.1f}, eşik {thr['q_high']:g})"
+                else:  # eşiğin altında ama histerezis yüzünden hâlâ HIGH
+                    why[a.name] = (f"{a.name} HIGH sürüyor (avg_queue={a.avg_queue:.1f}, histerezis çıkışı "
+                                   f"{thr['q_high'] * self.t.exit_ratio:.1f})")
         st.levels = levels
         level = max(levels.values(), key=LEVELS.index, default="LOW")
 

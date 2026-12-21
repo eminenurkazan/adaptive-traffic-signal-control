@@ -122,3 +122,10 @@ def test_plan_hysteresis_keeps_priority_plan_until_queue_is_low():
     # P1'e geçtikten sonra ana yol MEDIUM'da (5 <= kuyruk < 7) kaldıkça P1 korunur; LOW olunca P0'a döner
     results = feed(engine(), [12, 12, 12, 6, 6, 6, 6, 6, 2, 2, 2])
     assert [(i + 1, cmd["program_id"]) for i, (_, cmd) in enumerate(results) if cmd] == [(3, "P1"), (11, "P0")]
+
+
+def test_reason_explains_hysteresis():
+    eng = engine()
+    feed(eng, [12])                       # kol HIGH oldu
+    cmd = feed(eng, [8, 8, 8], start=2)[1][1]   # 8 < 10 ama histerezisle HIGH; 3. pencerede P1
+    assert cmd["program_id"] == "P1" and "histerezis" in cmd["reason"]
