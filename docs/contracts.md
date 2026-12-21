@@ -65,7 +65,7 @@ Topic adları kodda sabit yazılmaz; `.env` içindeki `TOPIC_*` değişkenlerind
 | `mean_speed` | Ortalama hız (m/s); yaklaşımda araç yoksa `null` | `lane.getLastStepMeanSpeed`, araç sayısına göre ağırlıklı ortalama |
 | `occupancy` | Doluluk oranı (0–1) | `lane.getLastStepOccupancy` (SUMO 1.28'de zaten 0–1), şerit uzunluğuna göre ağırlıklı ortalama |
 | `veh_count` | Yaklaşımdaki araç sayısı | `lane.getLastStepVehicleNumber` toplamı |
-| `active_program` | O anda kavşakta çalışan plan | `trafficlight.getProgram` (P0–P3 planları eklenene kadar netconvert'in `0` programı) |
+| `active_program` | O anda kavşakta çalışan plan (`P0`–`P3`, bkz. `config/signal_plans.yaml`) | `trafficlight.getProgram` |
 
 ### `traffic.metrics`
 

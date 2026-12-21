@@ -1,0 +1,29 @@
+# Sinyal planları (P0-P3). Kavşağa özgü değil: her kavşağın faz sırası ve ışık durumları
+# netconvert'in ürettiği programdan alınır, planlar sadece yeşil sürelerini değiştirir.
+# Sarı fazlar (yellow_s değil, ağdaki süresiyle) aynen korunur; böylece plan değişince
+# güvenli geçiş bozulmaz.
+#
+# Bir yeşil fazın ana yol mu yan yol mu olduğu, o fazda yeşil yanan bağlantıların hangi
+# kollara (sumo/net/approaches.json -> main_road) ait olduğuna bakılarak bulunur.
+# scripts/build_signal_plans.py bu dosyadan config/network.yaml -> signal_plans_file'ı üretir.
+
+plans:
+  P0:
+    description: Sabit plan (netconvert varsayılanı ile aynı), 90 s döngü
+    main_green_s: 39
+    side_green_s: 39
+  P1:
+    description: Ana yol öncelikli, 90 s döngü
+    main_green_s: 54
+    side_green_s: 24
+  P2:
+    description: Yan yol öncelikli, 90 s döngü
+    main_green_s: 27
+    side_green_s: 51
+  P3:
+    description: Uzun döngü (ana yol ve yan yol birlikte yoğun), 120 s döngü
+    main_green_s: 62
+    side_green_s: 46
+
+# Koşu başında tüm kavşaklara yüklenen plan (sabit zamanlı koşular hep bunda kalır)
+default_plan: P0

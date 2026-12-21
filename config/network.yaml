@@ -48,6 +48,9 @@ approaches:
   detect_length_m: 100
   approaches_file: sumo/net/approaches.json
 
+# P0-P3 sinyal planları (süreler: config/signal_plans.yaml). build_network.py üretir.
+signal_plans_file: sumo/tls/plans.add.xml
+
 # Ağ üretimi (scripts/build_network.py -> netconvert)
 build:
   vclass: passenger            # ağda tutulacak araç sınıfı

@@ -5,7 +5,8 @@ Kullanım (repo kök dizininden):
     python scripts/build_network.py --update-config  # eşleşen TLS kimliklerini config/network.yaml'a yaz
     python scripts/build_network.py --smoke-test     # + rastgele trafikle kısa simülasyon testi
 
-Eşleşme tamsa kavşak yaklaşımlarını (kolları) da approaches.approaches_file'a yazar.
+Eşleşme tamsa kavşak yaklaşımlarını (kolları) approaches.approaches_file'a, P0-P3 sinyal
+planlarını signal_plans_file'a yazar.
 """
 import argparse
 import json
@@ -37,6 +38,9 @@ import sumolib  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "services" / "sumo_bridge"))
 from approaches import build_approaches  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from build_signal_plans import write_plans  # noqa: E402
 
 EXE = ".exe" if os.name == "nt" else ""
 
@@ -156,6 +160,7 @@ def write_approaches(cfg: dict, net_path: Path, tls_ids: dict[str, str]) -> None
         for name, a in k["approaches"].items():
             print(f"  {name:6s} {'ana yol' if a['main_road'] else 'yan yol'}  yön={a['bearing_deg']:3d}°  "
                   f"şerit={len(a['lanes'])}  kenar={len(a['edges'])}")
+    write_plans(net, data, ROOT / cfg["signal_plans_file"])
 
 
 def smoke_test(net_path: Path, st: dict) -> None:

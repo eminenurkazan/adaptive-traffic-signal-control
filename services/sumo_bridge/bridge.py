@@ -63,12 +63,14 @@ def sumo_command(s: dict, net_cfg: dict, exp: dict, out_dir: Path) -> list[str]:
     routes = ROOT / exp["route_file"].format(scenario=s["scenario"], seed=s["seed"])
     net = ROOT / net_cfg["net_file"]
     for p, how in ((net, "python scripts/build_network.py"),
+                   (ROOT / net_cfg["signal_plans_file"], "python scripts/build_network.py"),
                    (routes, f"python scripts/build_routes.py --scenario {s['scenario']} --seed {s['seed']}")):
         if not p.exists():
             sys.exit(f"Dosya yok: {p.relative_to(ROOT)}. Önce: {how}")
     return [str(Path(sumo.SUMO_HOME) / "bin" / "sumo"),
             "-c", str(ROOT / s["sumo_config"]), "-n", str(net), "-r", str(routes),
             "--seed", str(s["seed"]), "--step-length", str(s["sim_step"]),
+            "-a", str(ROOT / net_cfg["signal_plans_file"]),  # P0-P3 planları
             "--tripinfo-output", str(out_dir / "tripinfo.xml"),
             "--summary-output", str(out_dir / "summary.xml")]
 
@@ -142,6 +144,9 @@ def main() -> None:
 
     import traci
     traci.start(sumo_command(s, net_cfg, exp, out_dir))
+    plans = yaml.safe_load((ROOT / "config/signal_plans.yaml").read_text(encoding="utf-8"))
+    for k in approaches.values():  # her koşu aynı başlangıç planıyla başlar
+        traci.trafficlight.setProgram(k["tls_id"], plans["default_plan"])
     meter = Meter(traci, approaches)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # docker stop -> temiz kapanış
 

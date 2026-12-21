@@ -46,6 +46,7 @@ Durum sütunu: **Öneri** = henüz onaylanmadı · **Karar** = ekip onayladı.
 | Denenen ve vazgeçilen | K2'nin düğümlerini tek kavşakta birleştirmek: ana yol araçları kavşaktan iki kez geçip ortada kaldı, ağ kilitlendi | — |
 | Yaklaşım tanımı | Işığın kontrol ettiği giriş kenarı + aynı yol boyunca geriye ≥100 m. Ad, kolun pusula yönü (aracın geldiği taraf). Sonuç: K1: E, NW, SE · K2: NW, SE, SW · K3: E, N, S, W. Her kavşakta 2 ana yol kolu var. Liste: `sumo/net/approaches.json` | Öneri |
 | Ölçüm ayrıntısı | Kuyruk = hızı 0,1 m/s altındaki araç. Doluluk şerit uzunluğuna göre ağırlıklı (SUMO 1.28 bu değeri zaten 0–1 oranı verir). Araç yoksa hız `null` | Karar |
+| Planların tek başına etkisi (21.12, 3 seed, baştan sona aynı plan) | S1: P0 45–59 s, P1 20–21 s, P2 105–204 s, P3 28–34 s. S2: P0 66–92 s, P1 31–36 s, P2 154–233 s, P3 57–59 s. P0 sakin yan yollara ana yolla eşit yeşil verdiği için zayıf; raporda adaptif kazancın bir kısmının buradan geldiği açıkça yazılmalı | — |
 | Bilinen durum | Yan yol talebi eklendikten sonra yan yollarda ortalama kuyruk 0,2–1,5 araç (önce ≈ 0); ana yolda 1–20, en yoğun kol K2_SE. Yan yollar için ana yolla aynı eşik kullanılırsa P2 (yan yol öncelikli) nadiren devreye girer; eşik kalibrasyonunda (D1) yan yol ve ana yol için ayrı eşik düşünülmeli | Konuşulacak |
 
 Seçim gerekçesi: aynı bulvar üzerinde art arda 3 ışıklı kavşak; ışıklar OSM'de işaretli;
@@ -79,6 +80,8 @@ Elenen adaylar: Gazi Mustafa Kemal Blv. (tramvay hemzemin geçidi), sahil yolu
 | S2 | 600.–1200. saniyeler arası ana yönde talep %80 artar | Karar |
 | S3 | K2'de bir şerit 500.–1300. saniyeler arası kapalı | Karar |
 | P0 (sabit plan) | netconvert'in ürettiği varsayılan plan, 90 s döngü | Karar |
+| P1–P3 | P0'ın fazlarından türetilir, sadece yeşil süreleri değişir (sarı 6 s korunur). P1 ana yol 54 / yan yol 24 s (90 s), P2 27 / 51 s (90 s), P3 62 / 46 s (120 s). Ayar: `config/signal_plans.yaml` | Öneri |
+| Plan değişimi | Koşu ortasında `setProgram` + aynı faz numarası: ışık o anki fazda kalır, sadece süreler değişir (ani kırmızı/sarı atlaması yok; 18.12 testinde doğrulandı) | Öneri |
 
 ## Metrik tanımları
 
