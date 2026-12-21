@@ -21,5 +21,8 @@ Her koşunun çıktıları `sumo/out/<run_id>/` altına yazılır: `tripinfo.xml
 süresi, bekleme, durma, CO₂), `summary.xml` (adım adım ağ özeti), `run_meta.json` (mesaj sayısı,
 gerçek süre, mesaj/s).
 
-Durum: sürüm 1 ölçüm üretir. `signal.commands` dinleyip planı `traci.trafficlight.setProgram()`
-ile uygulama ve `signal.applied`'a yazma sonraki sürümde eklenecek.
+Komutlar: her adımda `signal.commands` okunur. Bu koşuya ait komuttaki plan
+`traci.trafficlight.setProgram()` ile uygulanır; ışık o anki fazda kalır, sadece süreler değişir.
+Sonuç `signal.applied`'a yazılır (uçtan uca gecikme = `applied_at_ms − source_produced_at_ms`).
+`CONTROL_MODE` `adaptive` değilse komutlar uygulanmaz: sabit zamanlı koşu da aynı veri hattından
+geçer ama hep P0'da kalır.

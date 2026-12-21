@@ -4,11 +4,13 @@ SUMO'yu TraCI ile adım adım çalıştırır; her simülasyon saniyesinde her k
 kuyruk, bekleme, hız, doluluk ve araç sayısını `traffic.raw` topic'ine yazar
 (format: docs/contracts.md). Simülasyon hızı SIM_SPEED ile ayarlanır.
 
-Sürüm 1: sadece ölçüm üretir. signal.commands -> uygulama -> signal.applied adımı sonraki sürümde.
+Her adımda `signal.commands`'ı da okur: bu koşuya ait komuttaki planı kavşağa uygular
+(ışık o anki fazda kalır, sadece süreler değişir) ve sonucu `signal.applied`'a yazar.
+CONTROL_MODE adaptive değilse komutlar uygulanmaz (sabit zamanlı koşu hep başlangıç planında kalır).
 
 Ayarlar ortam değişkenlerinden (.env) okunur:
-    KAFKA_BOOTSTRAP, TOPIC_RAW, SUMO_CONFIG, NETWORK_FILE, SIM_END, SIM_STEP, SIM_SPEED,
-    SCENARIO, CONTROL_MODE, SEED
+    KAFKA_BOOTSTRAP, TOPIC_RAW, TOPIC_COMMANDS, TOPIC_APPLIED, SUMO_CONFIG, NETWORK_FILE,
+    SIM_END, SIM_STEP, SIM_SPEED, SCENARIO, CONTROL_MODE, SEED
 Ön koşullar: scripts/build_network.py (ağ + yaklaşımlar) ve scripts/build_routes.py (rotalar).
 
 Çalıştırma:
@@ -45,6 +47,8 @@ def settings() -> dict:
     s = {
         "bootstrap": e("KAFKA_BOOTSTRAP") or e("KAFKA_BOOTSTRAP_INTERNAL", "kafka:9092"),
         "topic_raw": e("TOPIC_RAW", "traffic.raw"),
+        "topic_commands": e("TOPIC_COMMANDS", "signal.commands"),
+        "topic_applied": e("TOPIC_APPLIED", "signal.applied"),
         "sumo_config": e("SUMO_CONFIG", "sumo/izmit.sumocfg"),
         "network_file": e("NETWORK_FILE", "config/network.yaml"),
         "sim_end": float(e("SIM_END", "1800")),
@@ -87,6 +91,43 @@ def connect_kafka(bootstrap: str, attempts: int = 30):
             print(f"Kafka bekleniyor ({bootstrap}) {i + 1}/{attempts}...", flush=True)
             time.sleep(2)
     sys.exit(f"Kafka'ya bağlanılamadı: {bootstrap}. Önce: docker compose up -d")
+
+
+class CommandListener:
+    """signal.commands'ı adım adım, beklemeden okur; sadece koşu başladıktan sonraki komutlar."""
+
+    def __init__(self, bootstrap: str, topic: str, run_id: str):
+        from kafka import KafkaConsumer, TopicPartition
+        self.run_id = run_id
+        self.consumer = KafkaConsumer(bootstrap_servers=bootstrap, group_id=None, enable_auto_commit=False,
+                                      value_deserializer=lambda b: json.loads(b))
+        parts = [TopicPartition(topic, p) for p in sorted(self.consumer.partitions_for_topic(topic) or [])]
+        if not parts:
+            sys.exit(f"Topic yok: {topic}")
+        self.consumer.assign(parts)
+        self.consumer.seek_to_end(*parts)
+        for tp in parts:  # konumu şimdi sabitle (eski koşuların komutları okunmasın)
+            self.consumer.position(tp)
+
+    def poll(self) -> list[dict]:
+        batches = self.consumer.poll(timeout_ms=0)
+        return [r.value for recs in batches.values() for r in recs if r.value.get("run_id") == self.run_id]
+
+    def close(self) -> None:
+        self.consumer.close()
+
+
+def apply_command(traci, cmd: dict, tls_ids: dict[str, str], valid_plans: set[str]) -> str | None:
+    """Planı uygular; uygulanamazsa nedenini döner. Faz numarası korunur (ani geçiş yok)."""
+    tls = tls_ids.get(cmd.get("tls_id"))
+    if tls is None:
+        return f"bilinmeyen kavşak {cmd.get('tls_id')}"
+    if cmd.get("program_id") not in valid_plans:
+        return f"bilinmeyen plan {cmd.get('program_id')}"
+    phase = traci.trafficlight.getPhase(tls)
+    traci.trafficlight.setProgram(tls, cmd["program_id"])
+    traci.trafficlight.setPhase(tls, phase)
+    return None
 
 
 class Meter:
@@ -148,6 +189,10 @@ def main() -> None:
     for k in approaches.values():  # her koşu aynı başlangıç planıyla başlar
         traci.trafficlight.setProgram(k["tls_id"], plans["default_plan"])
     meter = Meter(traci, approaches)
+    listener = CommandListener(s["bootstrap"], s["topic_commands"], s["run_id"])
+    tls_ids = {kid: k["tls_id"] for kid, k in approaches.items()}
+    adaptive = s["mode"] == "adaptive"
+    applied, ignored = 0, 0
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # docker stop -> temiz kapanış
 
     run_start_ms = int(time.time() * 1000)
@@ -167,6 +212,20 @@ def main() -> None:
                     "event_time_ms": event_ms, "produced_at_ms": int(time.time() * 1000),
                     "active_program": program, **m})
                 sent += 1
+            for cmd in listener.poll():
+                if not adaptive:
+                    ignored += 1  # sabit zamanlı koşu: plan değişmez
+                    continue
+                err = apply_command(traci, cmd, tls_ids, set(plans["plans"]))
+                if err:
+                    ignored += 1
+                    print(f"  KOMUT UYGULANMADI ({err}): {cmd}", flush=True)
+                    continue
+                producer.send(s["topic_applied"], key=cmd["tls_id"], value={
+                    **cmd, "applied_at_ms": int(time.time() * 1000), "applied_sim_time": sim_time})
+                applied += 1
+                print(f"  t={sim_time:5.0f} s  {cmd['tls_id']}: {cmd['previous_program_id']} -> "
+                      f"{cmd['program_id']} uygulandı", flush=True)
             if s["sim_speed"] > 0:  # SIM_SPEED: 1 simülasyon saniyesi = 1/SIM_SPEED gerçek saniye
                 lag = wall0 + sim_time / s["sim_speed"] - time.monotonic()
                 if lag > 0:
@@ -177,14 +236,16 @@ def main() -> None:
     finally:
         producer.flush()
         producer.close()
+        listener.close()
         traci.close()
         wall = time.monotonic() - wall0
         meta = {"run_id": s["run_id"], "scenario": s["scenario"], "control_mode": s["mode"], "seed": s["seed"],
                 "run_start_ms": run_start_ms, "sim_end_s": sim_time, "sim_speed": s["sim_speed"],
-                "messages": sent, "wall_s": round(wall, 2), "records_per_s": round(sent / wall, 1) if wall else None}
+                "messages": sent, "wall_s": round(wall, 2), "records_per_s": round(sent / wall, 1) if wall else None,
+                "commands_applied": applied, "commands_ignored": ignored}
         (out_dir / "run_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-        print(f"Bitti: {sent} mesaj, {wall:.1f} s gerçek süre, {meta['records_per_s']} mesaj/s. "
-              f"Çıktılar: {out_dir.relative_to(ROOT)}", flush=True)
+        print(f"Bitti: {sent} mesaj, {wall:.1f} s gerçek süre, {meta['records_per_s']} mesaj/s, "
+              f"{applied} komut uygulandı, {ignored} yok sayıldı. Çıktılar: {out_dir.relative_to(ROOT)}", flush=True)
 
 
 if __name__ == "__main__":
