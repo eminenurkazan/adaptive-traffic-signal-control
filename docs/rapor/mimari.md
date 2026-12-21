@@ -1,7 +1,6 @@
 # Yazılım Mimarisi ve Sistem Metrikleri
 
-> Final raporunun mimari, veri akışı, sistem metrikleri ve üçüncü taraf yazılım bölümleri (taslak).
-> Karar servisi ve plan uygulama adımı tamamlanınca **[GÜNCELLENECEK]** işaretli yerler doldurulacak.
+> Final raporunun mimari, veri akışı, sistem metrikleri ve üçüncü taraf yazılım bölümleri.
 
 ## 1. Genel bakış
 
@@ -27,10 +26,10 @@ Tasarımda dört ilke izlenmiştir:
 
 | Servis | Görev | Teknoloji |
 |---|---|---|
-| `sumo-bridge` | Simülasyonu yürütür, her simülasyon saniyesinde her yaklaşımın ölçümünü yayınlar; plan komutlarını uygular **[GÜNCELLENECEK]** | SUMO 1.28.0, TraCI, Python 3.12 |
+| `sumo-bridge` | Simülasyonu yürütür, her simülasyon saniyesinde her yaklaşımın ölçümünü yayınlar; adaptif koşularda plan komutlarını uygular ve uygulandığını yayınlar | SUMO 1.28.0, TraCI, Python 3.12 |
 | `kafka`, `kafka-init` | Olay akışı; topic'lerin otomatik oluşturulması | Apache Kafka 3.9.0 (KRaft, tek broker) |
 | `spark-job` | Pencere tabanlı akış analizi | Apache Spark 3.5.7 (`local[2]`) |
-| `decision-service` | Eşik, ardışıklık, histerezis ve minimum kontrol aralığı ile plan seçimi **[GÜNCELLENECEK]** | Python |
+| `decision-service` | Kavşak ve yol tipine göre eşik, 3 ardışık pencere, histerezis ve en az 60 s kontrol aralığı ile P0–P3 arasında plan seçimi | Python 3.12 |
 | `clickhouse` | Akışın kalıcı saklanması, ölçüm görünümleri | ClickHouse 25.8 |
 | `grafana` | Canlı dashboard ve kuyruk alarmı | Grafana 12.3.0 |
 | `kafka-ui` | Geliştirme sırasında mesaj inceleme | Kafbat UI |
@@ -108,18 +107,23 @@ kaynağı, dashboard ve alarm depodaki dosyalardan kurulur; elle ayar gerekmez.
 | Spark gecikmesi | `emitted_at_ms − max_produced_at_ms` |
 | Uçtan uca gecikme | `applied_at_ms − source_produced_at_ms` |
 
-Tam uzunlukta (1800 s) iki sabit zamanlı koşu, 5 kat hızda, arka arkaya veri hattından geçirilmiştir
-(`experiments/results/system_metrics.csv`, 19.12.2026, 16 GB RAM'li tek bilgisayar):
+Deney matrisinin 18 koşusu (3 senaryo × 2 kontrol modu × 3 seed, her biri 1800 s, 5 kat hızda)
+`scripts/run_adaptive.py` ile arka arkaya veri hattından geçirilmiştir (22.12.2026, 16 GB RAM'li tek
+bilgisayar; ayrıntılar `experiments/results/system_metrics.csv`):
 
-| Koşu | Kayıt | Kayıt/s | Süreklilik | Spark'ta atılan kayıt | Spark gecikmesi p50 | p95 |
-|---|---|---|---|---|---|---|
-| S1, sabit, seed 1 | 18 000 | 50 | %100 | 0 | 1,89 s | 2,23 s |
-| S2, sabit, seed 1 | 18 000 | 50 | %100 | 0 | 1,89 s | 2,23 s |
+| Metrik | Sonuç (18 koşu) |
+|---|---|
+| İşlenen kayıt | Koşu başına 18 000, toplam 324 000 |
+| Kayıt/saniye | 50 (her koşuda) |
+| Veri sürekliliği | Her koşuda %100; Spark'ta atılan kayıt 0 |
+| Spark gecikmesi | p50 1,94 s, p95 2,41 s (koşu bazında p95 2,20–2,91 s) |
+| Uygulanan plan değişikliği | Adaptif koşularda toplam 83 (koşu başına 3–17); sabit koşularda 0 |
+| Uçtan uca gecikme | p50 2,20 s, p95 2,60 s, en fazla 3,73 s (83 komut) |
 
 50 kayıt/s sistemin üst sınırı değil, bu ağın 5 kat hızda ürettiği yüktür (10 yaklaşım × 5).
-Koşuların hemen ardından veri hattı servisleri toplam yaklaşık 3,9 GB bellek kullanmaktadır.
-
-Adaptif dokuz koşunun metrikleri ve uçtan uca gecikme: **[GÜNCELLENECEK]**
+Uçtan uca gecikmenin büyük kısmı Spark penceresinin kapanmasını beklemekten gelir; karar
+servisi ve komutun uygulanması birlikte yaklaşık 0,3 saniyedir. Koşular sırasında veri hattı
+servisleri toplam yaklaşık 4,4 GB bellek kullanmıştır; karar servisi bunun yalnızca 25 MB'ıdır.
 
 Spark gecikmesi gerçek (duvar) saatle ölçülür ve watermark beklemesini içerir: 5 kat hızda 5
 simülasyon saniyelik watermark yaklaşık 1 saniyeye karşılık gelir, kalanı işleme süresidir.
