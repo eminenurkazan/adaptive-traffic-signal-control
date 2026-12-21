@@ -1,26 +1,49 @@
-# Eşik tabanlı karar servisi ayarları.
-# Başlangıç değerleri tahminidir; S1 (normal trafik) koşusundan kalibre edilecek:
-#   q_med  = S1 kuyruk değerlerinin %50'lik dilimi
-#   q_high = S1 kuyruk değerlerinin %90'lık dilimi
+# Eşik tabanlı karar servisi ayarları (services/decision_service).
+#
+# Seviye her kol (yaklaşım) için 15 s'lik pencere ortalamasından belirlenir:
+#   HIGH   : avg_queue >= q_high  veya  avg_occupancy >= occ_high
+#   MEDIUM : avg_queue >= q_med
+#   LOW    : diğer
+# Kavşağın seviyesi, kollarının en yüksek seviyesidir.
+#
+# Eşik seçimi (önce en özel olan): intersections.<K>.<main|side>  ->  main_road_levels / side_road_levels
+# scripts/calibrate_thresholds.py intersections bölümünü S1 (normal trafik) koşularından doldurur:
+#   q_med = S1 kuyruk değerlerinin %50'lik dilimi, q_high = %90'lık dilimi.
 
+# Ana yol kolları için varsayılan (Grafana renk eşikleri ve kuyruk alarmı da bunu kullanır)
 levels:
-  q_med: 5.0            # avg_queue >= q_med  -> MEDIUM
-  q_high: 10.0          # avg_queue >= q_high -> HIGH
-  occ_high: 0.50        # avg_occupancy >= occ_high -> HIGH (kuyruktan bağımsız)
+  q_med: 5.0
+  q_high: 10.0
+  occ_high: 0.50
 
-# Histerezis: HIGH'tan çıkmak için değerin q_high * exit_ratio altına inmesi gerekir.
+# Yan yol kolları için varsayılan: yan yollar ana yoldan çok sakin (S1'de ort. kuyruk 0,2-1,5),
+# ana yol eşiği kullanılırsa yan yol hiç HIGH olmaz ve P2 hiç seçilmez.
+side_road_levels:
+  q_med: 2.0
+  q_high: 4.0
+  occ_high: 0.50
+
+# Kavşak bazında eşikler (kalibrasyonla dolar). Örnek:
+#   K2:
+#     main: {q_med: 6.0, q_high: 14.0}
+#     side: {q_med: 0.5, q_high: 2.0}
+intersections: {}
+
+# Histerezis: HIGH'tan çıkmak için kuyruğun q_high * exit_ratio altına
+# (ve doluluğun occ_high * exit_ratio altına) inmesi gerekir. Seviyenin eşik çevresinde
+# her pencerede gidip gelmesini önler.
 hysteresis:
   exit_ratio: 0.7
 
-# Bir yaklaşım kaç ardışık pencere HIGH kalırsa plan değişir.
+# Aynı hedef plan kaç ardışık pencere boyunca istenirse plan değişir.
 consecutive_windows: 3
 
 # Bir kavşakta plan değiştikten sonra yeni değişiklik için beklenecek en kısa süre (simülasyon saniyesi).
 min_control_interval_s: 60
 
-# Plan seçimi
+# Plan seçimi (planların süreleri: config/signal_plans.yaml)
 plans:
-  default: P0            # hepsi LOW/MEDIUM
-  main_road_high: P1     # sadece ana yön yaklaşımları HIGH
-  side_road_high: P2     # sadece yan yol yaklaşımları HIGH
-  both_high: P3          # ana yön ve yan yol birlikte HIGH
+  default: P0            # hiçbir kol HIGH değil
+  main_road_high: P1     # sadece ana yol kollarından biri HIGH
+  side_road_high: P2     # sadece yan yol kollarından biri HIGH
+  both_high: P3          # ana yol ve yan yol birlikte HIGH
