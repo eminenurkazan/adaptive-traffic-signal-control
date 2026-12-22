@@ -44,6 +44,7 @@ METRICS = [
     ("avg_travel_s", "Ort. yolculuk süresi", "s", False),
     ("avg_time_loss_s", "Ort. zaman kaybı", "s", False),
     ("avg_stops", "Ort. durma sayısı", "adet", False),
+    ("avg_speed_kmh", "Ort. hız", "km/s", True),
     ("avg_queue", "Ort. kuyruk (3 kavşak toplamı)", "araç", False),
     ("max_queue", "En büyük kuyruk (3 kavşak toplamı)", "araç", False),
     ("co2_g_per_veh", "Araç başına CO2", "g", False),
@@ -56,7 +57,7 @@ METRICS = [
 def trip_metrics(tripinfo: Path) -> dict:
     """tripinfo.xml -> araç metrikleri (tamamlanmayan araçlar dahil)."""
     n = finished = 0
-    wait = travel = loss = stops = co2_mg = 0.0
+    wait = travel = loss = stops = co2_mg = dist = 0.0
     for _, el in ET.iterparse(tripinfo, events=("end",)):
         if el.tag != "tripinfo":
             continue
@@ -67,6 +68,7 @@ def trip_metrics(tripinfo: Path) -> dict:
         travel += float(el.get("duration", 0))
         loss += float(el.get("timeLoss", 0))
         stops += float(el.get("waitingCount", 0))
+        dist += float(el.get("routeLength", 0))
         em = el.find("emissions")
         if em is not None:
             co2_mg += float(em.get("CO2_abs", 0))
@@ -76,7 +78,10 @@ def trip_metrics(tripinfo: Path) -> dict:
     return {
         "vehicles": n, "finished": finished, "unfinished": n - finished,
         "avg_wait_s": wait / n, "avg_travel_s": travel / n, "avg_time_loss_s": loss / n,
-        "avg_stops": stops / n, "co2_g_per_veh": co2_mg / 1000 / n, "co2_kg_total": co2_mg / 1e6,
+        "avg_stops": stops / n,
+        # toplam yol / toplam süre (yolda kalan araçların o ana kadarki yolu dahil)
+        "avg_speed_kmh": dist / travel * 3.6 if travel else 0.0,
+        "co2_g_per_veh": co2_mg / 1000 / n, "co2_kg_total": co2_mg / 1e6,
     }
 
 
@@ -231,12 +236,13 @@ def markdown(runs, comp, inter, scenarios, names, system) -> str:
                 f"{fmt(r['adaptive_avg_queue'])} | {pct(r['improvement_pct'])} |" for r in inter]
         out.append("")
     out += ["## Koşu başına", "",
-            "| Koşu | Araç | Tamamlanan | Ort. bekleme (s) | Ort. yolculuk (s) | Durma | CO2 (g/araç) | "
-            "Plan değişikliği | Uçtan uca p95 (ms) |", "|---|---|---|---|---|---|---|---|---|"]
+            "| Koşu | Araç | Tamamlanan | Ort. bekleme (s) | Ort. yolculuk (s) | Durma | Hız (km/s) | CO2 (g/araç) | "
+            "Plan değişikliği | Uçtan uca p95 (ms) |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in runs:
         sysm = system.get(r["run_id"], {})
         out.append(f"| {r['run_id']} | {r['vehicles']} | {r['finished']} | {fmt(r['avg_wait_s'])} | "
-                   f"{fmt(r['avg_travel_s'])} | {fmt(r['avg_stops'], 2)} | {fmt(r.get('co2_g_per_veh'), 0)} | "
+                   f"{fmt(r['avg_travel_s'])} | {fmt(r['avg_stops'], 2)} | {fmt(r['avg_speed_kmh'])} | "
+                   f"{fmt(r.get('co2_g_per_veh'), 0)} | "
                    f"{r.get('commands_applied', '–')} | {sysm.get('e2e_p95_ms') or '–'} |")
     out.append("")
     return "\n".join(out)
@@ -268,18 +274,22 @@ def plot_wait(plt, runs, comp, scenarios, path):
         for j, (mode, color, mean) in enumerate((("fixed", C_FIXED, c["fixed_mean"]),
                                                  ("adaptive", C_ADAPT, c["adaptive_mean"]))):
             x = i + (j - 0.5) * (w + 0.03)
+            std = c["fixed_std"] if mode == "fixed" else c["adaptive_std"]
             ax.bar(x, mean, w, color=color, label=("Sabit zamanlı (P0)" if mode == "fixed" else "Adaptif")
                    if i == 0 else None, zorder=2)
+            ax.errorbar(x, mean, yerr=std, color=INK, linewidth=1.2, capsize=5, capthick=1.2, zorder=3)
             pts = [r["avg_wait_s"] for r in runs if r["scenario"] == sc and r["mode"] == mode]
-            ax.scatter([x] * len(pts), pts, s=18, color="white", edgecolor=INK, linewidth=0.8, zorder=3)
+            ax.scatter([x + w * 0.28] * len(pts), pts, s=16, color="white", edgecolor=INK2, linewidth=0.8,
+                       zorder=4)
             ax.text(x, mean / 2, fmt(mean), ha="center", va="center", color="white", fontsize=9,
                     fontweight="bold", zorder=4)
-        top = max(r["avg_wait_s"] for r in runs if r["scenario"] == sc)
+        top = max([r["avg_wait_s"] for r in runs if r["scenario"] == sc]
+                  + [c["fixed_mean"] + c["fixed_std"], c["adaptive_mean"] + c["adaptive_std"]])
         ax.text(i, top + 3, pct(-c['improvement_pct']), ha="center", color=INK, fontsize=10,
                 fontweight="bold")
     ax.set_xticks(range(len(scenarios)), scenarios)
     ax.set_ylabel("Araç başına ortalama bekleme (s)")
-    ax.set_title("Ortalama bekleme süresi (çubuk = 3 seed ortalaması, nokta = tek seed)", loc="left")
+    ax.set_title("Ortalama bekleme süresi (çubuk = 3 seed ortalaması ± std, nokta = tek seed)", loc="left")
     ax.set_ylim(0, ax.get_ylim()[1] * 1.08)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.09), ncols=2)
     fig.savefig(path)

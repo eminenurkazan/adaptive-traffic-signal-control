@@ -10,10 +10,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from analyze_results import compare, improvement, main, queue_metrics, read_windows, trip_metrics  # noqa: E402
 
 TRIPINFO = """<tripinfos>
-    <tripinfo id="a" arrival="60.00" duration="50.00" waitingTime="10.00" waitingCount="1" timeLoss="12.00">
+    <tripinfo id="a" arrival="60.00" duration="50.00" routeLength="1000.00" waitingTime="10.00" waitingCount="1" timeLoss="12.00">
         <emissions CO2_abs="300000.00"/>
     </tripinfo>
-    <tripinfo id="b" arrival="-1" duration="100.00" waitingTime="30.00" waitingCount="3" timeLoss="40.00">
+    <tripinfo id="b" arrival="-1" duration="100.00" routeLength="500.00" waitingTime="30.00" waitingCount="3" timeLoss="40.00">
         <emissions CO2_abs="500000.00"/>
     </tripinfo>
 </tripinfos>
@@ -42,6 +42,7 @@ def test_trip_metrics_counts_unfinished_vehicles():
         m = trip_metrics(p)
     assert (m["vehicles"], m["finished"], m["unfinished"]) == (2, 1, 1)
     assert m["avg_wait_s"] == 20 and m["avg_travel_s"] == 75 and m["avg_stops"] == 2
+    assert m["avg_speed_kmh"] == pytest.approx(1500 / 150 * 3.6)          # toplam yol / toplam süre
     assert m["co2_g_per_veh"] == 400 and m["co2_kg_total"] == pytest.approx(0.8)
 
 

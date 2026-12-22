@@ -3,6 +3,7 @@ S1,avg_wait_s,Ort. bekleme süresi,s,43.797,6.969,38.609,3.954,11.846,6.323,16.6
 S1,avg_travel_s,Ort. yolculuk süresi,s,202.836,8.601,195.99,4.381,3.375,1.604,5.438,3,3
 S1,avg_time_loss_s,Ort. zaman kaybı,s,98.451,10.402,90.498,6.392,8.078,5.303,11.39,3,3
 S1,avg_stops,Ort. durma sayısı,adet,2.074,0.343,1.87,0.168,9.808,3.96,17.424,3,3
+S1,avg_speed_kmh,Ort. hız,km/s,32.146,1.408,33.653,0.884,4.687,3.549,6.968,3,3
 S1,avg_queue,Ort. kuyruk (3 kavşak toplamı),araç,21.42,3.556,18.686,1.829,12.765,5.045,18.236,3,3
 S1,max_queue,En büyük kuyruk (3 kavşak toplamı),araç,55.022,2.395,49.355,1.234,10.299,9.183,12.255,3,3
 S1,co2_g_per_veh,Araç başına CO2,g,596.681,18.607,594.321,11.054,0.396,-1.093,1.926,2,3
@@ -11,6 +12,7 @@ S2,avg_wait_s,Ort. bekleme süresi,s,71.188,12.724,54.399,5.116,23.583,14.406,28
 S2,avg_travel_s,Ort. yolculuk süresi,s,245.955,16.881,227.867,13.262,7.354,2.963,11.047,3,3
 S2,avg_time_loss_s,Ort. zaman kaybı,s,146.13,18.863,125.565,12.773,14.073,6.841,19.87,3,3
 S2,avg_stops,Ort. durma sayısı,adet,3.433,0.66,2.768,0.482,19.359,6.332,33.923,3,3
+S2,avg_speed_kmh,Ort. hız,km/s,26.587,2.044,29.39,1.753,10.543,5.337,15.849,3,3
 S2,avg_queue,Ort. kuyruk (3 kavşak toplamı),araç,38.072,5.165,29.152,2.352,23.429,16.685,26.309,3,3
 S2,max_queue,En büyük kuyruk (3 kavşak toplamı),araç,92.422,11.537,64.622,1.134,30.08,19.738,37.131,3,3
 S2,co2_g_per_veh,Araç başına CO2,g,659.272,24.249,641.503,17.121,2.695,0.543,3.962,3,3
@@ -19,6 +21,7 @@ S3,avg_wait_s,Ort. bekleme süresi,s,57.742,6.002,39.722,1.19,31.208,24.688,34.8
 S3,avg_travel_s,Ort. yolculuk süresi,s,228.36,7.457,205.714,5.538,9.917,7.808,11.615,3,3
 S3,avg_time_loss_s,Ort. zaman kaybı,s,120.66,7.877,94.724,4.222,21.495,18.543,23.579,3,3
 S3,avg_stops,Ort. durma sayısı,adet,2.447,0.208,1.972,0.154,19.392,16.541,21.197,3,3
+S3,avg_speed_kmh,Ort. hız,km/s,28.239,0.661,32.13,0.552,13.778,12.352,14.786,3,3
 S3,avg_queue,Ort. kuyruk (3 kavşak toplamı),araç,29.018,2.668,19.568,0.185,32.567,25.333,36.052,3,3
 S3,max_queue,En büyük kuyruk (3 kavşak toplamı),araç,73.511,5.8,51.533,3.305,29.897,22.701,35.94,3,3
 S3,co2_g_per_veh,Araç başına CO2,g,620.744,18.515,602.159,13.867,2.994,1.001,4.856,3,3
