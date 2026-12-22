@@ -1,4 +1,4 @@
-# SUMO 1.28.0 + Python araçları. Hem yardımcı betikler (ağ üretimi, deneyler) hem de
+# SUMO 1.28.0 + Python araçları. Hem yardımcı betikler (ağ üretimi, deneyler, analiz grafikleri) hem de
 # sumo_bridge servisi için ortak temel imaj.
 #
 # Derleme (repo kök dizininden):  docker compose build sumo
@@ -19,6 +19,7 @@ RUN pip install --no-cache-dir --retries 10 --timeout 120 --find-links /tmp/whee
         eclipse-sumo==1.28.0 sumo-data==1.28.0 \
         sumolib==1.28.0 traci==1.28.0 \
         pyyaml==6.0.4 kafka-python==3.0.13 pyproj==3.8.0 \
+        matplotlib==3.11.2 \
     && rm -rf /tmp/wheels
 
 ENV SUMO_HOME=/usr/local/lib/python3.12/site-packages/sumo \
