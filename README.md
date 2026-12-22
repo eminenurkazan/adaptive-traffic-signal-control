@@ -102,6 +102,19 @@ python scripts/run_adaptive.py                # adaptif 9 koşu (5x hızda yakla
 
 Sistem metrikleri `experiments/results/system_metrics.csv` dosyasına yazılır.
 
+### Sonuçların analizi
+
+18 koşu (sabit + adaptif) bittikten sonra karşılaştırma tabloları ve grafikler:
+
+```bash
+docker compose run --rm sumo python scripts/analyze_results.py
+```
+
+Girdiler: `sumo/out/<koşu>/tripinfo.xml` + `run_meta.json` ve `experiments/results/raw/<koşu>_metrics.csv`.
+Çıktılar `experiments/results/` altında: `results.md` (rapor tabloları), `comparison.csv`
+(senaryo × metrik, % iyileşme), `run_metrics.csv`, `intersection_queue.csv` ve `figures/*.png`.
+Koşu çıktıları başka bir klasördeyse `--out-dir` ve `--windows-dir` ile verilir.
+
 ### Eşik kalibrasyonu ve hızlı doğrulama (veri hattı olmadan)
 
 ```bash
