@@ -4,19 +4,110 @@ Yazılım Laboratuvarı I – Proje II · Kocaeli Üniversitesi · Aralık 2026
 
 ## Özet
 
-> *Yazılacak.*
+Sabit zamanlı trafik ışıkları, trafiğin o anki durumunu dikkate almaz. Bu projede, kavşaklardan gelen
+ölçümleri gerçek zamanlı işleyen ve sinyal planını yoğunluğa göre değiştiren bir sistem
+geliştirilmiştir. Çalışma alanı, İzmit Gazanfer Bilge Bulvarı üzerindeki üç ardışık ışıklı kavşaktır.
+Yol ağı OpenStreetMap verisinden üretilmiş, trafik SUMO ile simüle edilmiştir. Ölçümler Apache
+Kafka'ya yazılır ve Spark Structured Streaming ile 15 saniyelik pencerelerde özetlenir. Eşik tabanlı
+bir karar servisi bu özetlere göre dört hazır plandan birini seçer; seçilen plan simülasyona geri
+uygulanır. Makine öğrenmesi kullanılmamıştır.
+
+Sistem; normal trafik (S1), talep artışı (S2) ve yol çalışması (S3) senaryolarında, sabit zamanlı
+P0 planıyla karşılaştırılmıştır. Her senaryo üç farklı rastgelelik tohumuyla (seed) ve iki kontrol
+moduyla, toplam 18 koşuda denenmiştir. Adaptif kontrol araç başına ortalama bekleme süresini S1'de
+%11,8, S2'de %23,6 ve S3'te %31,2 azaltmış, dokuz eşleşmenin hepsinde P0'dan iyi sonuç vermiştir.
+Veri hattı 324 000 ölçümü kayıpsız işlemiştir; ölçümden plan değişikliğine kadar geçen sürenin
+medyanı 2,2 saniyedir. Bununla birlikte, ana yola sürekli öncelik veren sabit P1 planı çevrimdışı
+simülasyonda üç senaryoda da adaptif kontrolden daha düşük bekleme vermiştir. Bu nedenle kazanç,
+seçilen P0 planına göre yorumlanmalıdır (bölüm 8).
 
 ## 1. Giriş ve problem tanımı
 
-> *Yazılacak.* Sabit zamanlı sinyal kontrolünün değişen trafiğe uyum sağlayamaması; gerçek zamanlı ölçüm,
-akış analizi ve eşik tabanlı karar ile planın değiştirilmesi fikri; projenin kapsamı (makine
-öğrenmesi yok) ve raporun yapısı.
+### 1.1 Problem
+
+Sabit zamanlı kontrolde sinyal süreleri önceden belirlenir ve trafik değişse de aynı kalır. Böyle bir plan, hazırlandığı trafik koşulunda iyi çalışabilir. Ancak trafik gün içinde değişir:
+bir yönde talep artabilir ya da yol çalışması nedeniyle bir şerit kapanabilir. Sabit plan bu değişimi
+görmediği için boş bir yöne yeşil verirken yoğun yönde kuyruk birikir. Sonuç daha uzun bekleme, daha
+çok dur-kalk ve daha uzun yolculuk süresidir. Birbirine yakın kavşaklarda bir kavşaktaki kuyruk,
+komşu kavşağın trafiğini de etkileyebilir.
+
+### 1.2 Amaç ve yaklaşım
+
+Projenin amacı, trafiği sürekli ölçen ve sinyal planını ölçülen yoğunluğa göre değiştiren uçtan uca
+bir sistem kurmak ve bu sistemi sabit zamanlı kontrolle aynı koşullarda karşılaştırmaktır. Sistem
+kapalı bir döngü olarak çalışır:
+
+1. **Ölçüm:** Simülasyondaki her kavşak kolunun kuyruk, bekleme, hız ve doluluk değerleri her
+   simülasyon saniyesinde yayınlanır.
+2. **Akış analizi:** Ölçümler kısa zaman pencerelerinde özetlenir.
+3. **Karar:** Özetler kavşağa özgü eşiklerle karşılaştırılır ve uygun sinyal planı seçilir.
+4. **Uygulama:** Seçilen plan simülasyona uygulanır; etkisi sonraki ölçümlerde görülür.
+
+Raporun yanıt aradığı iki soru şudur:
+
+- Eşik tabanlı adaptif kontrol, sabit zamanlı kontrole göre bekleme süresini ve kuyruğu azaltır mı?
+- Gerçek zamanlı bir veri hattı bu döngüyü kayıpsız ve yeterince düşük gecikmeyle çalıştırabilir mi?
+
+### 1.3 Kapsam
+
+Karar mantığı bilinçli olarak eşik tabanlıdır; makine öğrenmesi ve pekiştirmeli öğrenme kapsam
+dışındadır. Her kararın gerekçesi (hangi kol, hangi değer, hangi eşik) açıkça kaydedilir. Sistem
+gerçek trafik ışıklarına bağlı değildir. Bütün deneyler, gerçek yol geometrisi üzerinde sentetik
+trafik talebiyle simülasyon ortamında yapılmıştır.
+
+### 1.4 Raporun yapısı
+
+Bölüm 2 seçilen konumu, bölüm 3 yol ağının ve senaryoların hazırlanmasını anlatır. Bölüm 4 yazılım
+mimarisini ve sistem metriklerini, bölüm 5 karar mantığını açıklar. Bölüm 6 deneysel tasarımı, bölüm 7
+sonuçları verir. Bölüm 8 sonuçları ve sınırlılıkları tartışır, bölüm 9 raporu sonuçlandırır.
 
 ## 2. Seçilen gerçek konum
 
-> *Yazılacak.* İzmit, Gazanfer Bilge Bulvarı (kuzey kesimi); K1, K2, K3 ve kavşak aralıkları; seçim
-gerekçesi ve elenen adaylar (`docs/decisions.md` → Konum). Görseller: `docs/images/konum_osm_genis.png`,
-`docs/images/konum_osm_yakin.png`.
+Çalışma alanı, Kocaeli'nin İzmit ilçesindeki Gazanfer Bilge Bulvarı'nın kuzey kesimidir. Bulvar
+bölünmüş bir ana yoldur; kuzeybatıda Profesör Baki Komsuoğlu Bulvarı'na bağlanır. Çalışılan kesimde
+art arda üç ışıklı kavşak vardır.
+
+![Çalışma alanı ve çevresi](../images/konum_osm_genis.png)
+
+*Şekil 2.1. Çalışma alanı ve çevresindeki yollar. Kırmızı noktalar OpenStreetMap'te kayıtlı trafik
+ışıklarıdır. Veri: © OpenStreetMap katkıcıları, ODbL.*
+
+| Kavşak | Kesişen yollar | Tür | Yaklaşık konum (enlem, boylam) |
+|---|---|---|---|
+| K1 | Gazanfer Bilge Bulvarı × Eski İstanbul Caddesi | T kavşak | 40,7826, 29,9310 |
+| K2 | Gazanfer Bilge Bulvarı × güneybatı bağlantı yolu | T kavşak | 40,7808, 29,9322 |
+| K3 | Gazanfer Bilge Bulvarı × mahalle sokakları | 4 kollu | 40,7782, 29,9378 |
+
+*Tablo 2.1. Seçilen kavşaklar. K1–K2 arası yaklaşık 233 m, K2–K3 arası yaklaşık 550 m'dir.*
+
+![Üç kavşağın yakın görünümü](../images/konum_osm_yakin.png)
+
+*Şekil 2.2. Kavşakların yakın görünümü. Kuzeybatıdan güneydoğuya doğru ışık grupları K1, K2 ve K3'tür.
+Veri: © OpenStreetMap katkıcıları, ODbL.*
+
+**Seçim gerekçesi.**
+
+- Üç ışıklı kavşak aynı bulvar üzerinde art arda gelir. Kavşakların birbirini etkilemesi bu sayede
+  gözlenebilir.
+- Trafik ışıkları OpenStreetMap'te işaretlidir; kavşakların ışıklı olduğu varsayılmamıştır.
+- Çalışılan kesimde raylı sistem, hemzemin geçit ve ışıklı yaya geçidi yoktur. Bunlar kontrol
+  problemine ek kurallar getirirdi.
+- Bulvar bölünmüş ve çok şeritlidir. Talep artışı (S2) ve şerit kapanması (S3) senaryoları bu
+  yapıya uygundur.
+
+**Elenen adaylar.**
+
+| Aday | Elenme nedeni |
+|---|---|
+| Gazi Mustafa Kemal Bulvarı | Tramvay hemzemin geçidi |
+| Sahil yolu | Çok sayıda raylı geçit ve iç içe paralel yollar |
+| Milli İrade Meydanı kavşağı | Tek büyük kavşak; art arda kavşak yapısı yok |
+
+*Tablo 2.2. Değerlendirilen diğer konumlar.*
+
+Harita verisi 25.11.2026 tarihinde OpenStreetMap'ten indirilmiştir ve depoda saklanır
+(`sumo/osm/gazanfer_bilge_kuzey.osm`). Böylece ağ, haritadaki sonraki değişikliklerden etkilenmeden
+aynı veriyle yeniden üretilebilir.
 
 ## 3. Veri ve senaryo hazırlama
 
@@ -167,7 +258,7 @@ Tasarımda dört ilke izlenmiştir:
 | `grafana` | Canlı dashboard ve kuyruk alarmı | Grafana 12.3.0 |
 | `kafka-ui` | Geliştirme sırasında mesaj inceleme | Kafbat UI |
 
-Veri hattı `docker compose --profile full up -d --wait` komutuyla başlar. Başlatma sırası sağlık
+Veri hattı `docker compose up -d --wait` komutuyla başlar. Başlatma sırası sağlık
 kontrolleriyle belirlenir: topic'ler Kafka hazır olunca oluşturulur, Spark ve ClickHouse topic'lerden
 sonra, Grafana ClickHouse'tan sonra başlar.
 
@@ -401,16 +492,177 @@ kontrol aralığı (60 s) ise ayarlanmamış, baştan seçilen değerlerdir.
 
 ## 6. Deneysel tasarım
 
-> *Yazılacak.* Karşılaştırılan iki yaklaşım (sabit zamanlı P0, eşik tabanlı adaptif); deney matrisi
-(3 senaryo × 2 mod × 3 seed = 18 koşu, 1800 s, 300 s ısınma, 5 kat hız); adil karşılaştırma koşulları
-(bölüm 3.4); metrikler ve iyileşme formülü; koşuların yürütülmesi (`scripts/run_adaptive.py`) ve
-analiz (`scripts/analyze_results.py`).
+### 6.1 Karşılaştırılan yaklaşımlar
+
+| Yaklaşım | Tanım |
+|---|---|
+| Sabit zamanlı (baseline) | Üç kavşak da koşu boyunca P0 planında kalır (39 s / 39 s yeşil, 90 s döngü) |
+| Adaptif | Koşu P0 ile başlar; karar servisi bölüm 5'teki kurallarla P0–P3 arasında plan değiştirir |
+
+*Tablo 6.1. Karşılaştırılan kontrol yaklaşımları.*
+
+İki modda da aynı veri hattı çalışır. Sabit koşularda da ölçümler Kafka ve Spark'tan geçer, yalnızca
+plan komutu üretilmez. Böylece iki mod arasındaki tek fark kontrol kararıdır.
+
+### 6.2 Deney matrisi
+
+| Parametre | Değer |
+|---|---|
+| Senaryolar | S1, S2, S3 (Tablo 3.3) |
+| Kontrol modları | Sabit zamanlı (P0), adaptif |
+| Seed'ler | 1, 2, 3 |
+| Toplam koşu | 3 × 2 × 3 = 18 |
+| Koşu süresi | 1800 simülasyon saniyesi, 1 s adım |
+| Isınma | İlk 300 s |
+| Simülasyon hızı | Gerçek zamanın 5 katı (koşu başına 6 dakika) |
+
+*Tablo 6.2. Deney matrisi (`config/experiments.yaml`).*
+
+Seed, araçların geliş anlarını ve rotalarını belirler. Aynı senaryo ve seed için iki mod birebir aynı
+rota dosyasını, süreyi ve başlangıç koşullarını kullanır (bölüm 3.4). Sonuçlar bu nedenle eşleştirilmiş
+olarak, yani aynı seed'in sabit ve adaptif koşusu yan yana konarak karşılaştırılabilir.
+
+### 6.3 Metrikler
+
+| Metrik | Tanım | Kaynak |
+|---|---|---|
+| Ortalama bekleme süresi | Aracın yolculuğu boyunca durarak geçirdiği toplam süre, araç ortalaması | `tripinfo` |
+| Ortalama yolculuk süresi | Aracın ağda geçirdiği süre | `tripinfo` |
+| Ortalama zaman kaybı | İdeal hızın altında gitmekten kaynaklanan gecikme | `tripinfo` |
+| Ortalama durma sayısı | Aracın bekleme durumuna geçme sayısı | `tripinfo` |
+| Ortalama hız | Bütün araçların toplam yolu ÷ toplam süresi | `tripinfo` |
+| Araç başına CO₂ | SUMO emisyon modelinin hesapladığı toplam CO₂ ÷ araç sayısı | `tripinfo` |
+| Tamamlanan yolculuk | Koşu bitmeden hedefine ulaşan araç sayısı | `tripinfo` |
+| Ortalama kuyruk | 15 s'lik pencerelerde üç kavşağın toplam kuyruğu, pencere ortalaması | Spark özetleri |
+| En büyük kuyruk | Aynı serinin en yüksek pencere değeri | Spark özetleri |
+
+*Tablo 6.3. Karşılaştırma metrikleri. Sistem metrikleri bölüm 4.7'de tanımlanmıştır.*
+
+Isınma dönemi yalnızca kuyruk metriklerinden çıkarılır. Araç metrikleri koşudaki bütün araçları
+kapsar: ısınma sırasında ağa girenler ve koşu sonunda yolda kalanlar da dahildir. Yolda kalan araçlar
+dışarıda bırakılsaydı, sıkışmanın en çok etkilediği araçlar hesaba katılmazdı.
+
+İyileşme, sabit zamanlı koşuya göre yüzde olarak hesaplanır:
+
+`iyileşme = (sabit − adaptif) / sabit × 100`
+
+Hız ve tamamlanan yolculuk gibi büyük değerin daha iyi olduğu metriklerde işaret ters çevrilir. Yani
+pozitif değer her zaman adaptif kontrolün daha iyi olduğunu gösterir. Tablolarda üç seed'in ortalaması
+ve örneklem standart sapması verilir. İyileşme yüzdesi bu ortalamalardan hesaplanır. Ayrıca seed bazında
+en küçük ve en büyük iyileşme ile adaptif kontrolün daha iyi olduğu seed sayısı raporlanır. Üç seed,
+istatistiksel anlamlılık testi için az olduğundan böyle bir test yapılmamıştır.
+
+### 6.4 Koşuların yürütülmesi
+
+Koşular `scripts/run_adaptive.py` ile, aynı bilgisayarda art arda yapılmıştır. Betik her koşudan önce
+Spark işinin durumunu sıfırlar ve karar servisini yeniden başlatır; böylece bir koşu diğerini
+etkilemez. Koşu sonunda köprünün gönderdiği mesaj sayısı veritabanındaki kayıt sayısıyla karşılaştırılır.
+Spark'ın attığı kayıt olup olmadığı da denetlenir. 18 koşunun hepsi bu denetimlerden geçmiştir.
+
+Tablolar ve grafikler `scripts/analyze_results.py` ile üretilir; sayılar elle girilmemiştir. Deneyler
+aşağıdaki komutlarla yeniden yapılabilir:
+
+```bash
+python scripts/run_adaptive.py --mode fixed
+python scripts/run_adaptive.py
+docker compose run --rm sumo python scripts/analyze_results.py
+```
 
 ## 7. Sonuçlar
 
-> *Yazılacak.* Tablolar `experiments/results/results.md`, grafikler `experiments/results/figures/`
-(bekleme süresi, metrik başına iyileşme, senaryo başına kuyruk–zaman). Kavşak başına kuyruk ve
-sistem metrikleri (bölüm 4.7).
+### 7.1 Bekleme süresi
+
+Adaptif kontrol, araç başına ortalama bekleme süresini üç senaryoda da azaltmıştır. Dokuz eşleşmenin
+hepsinde adaptif koşu, aynı seed'in sabit koşusundan iyidir.
+
+| Senaryo | Sabit (s) | Adaptif (s) | İyileşme | Seed aralığı |
+|---|---|---|---|---|
+| S1 – Normal trafik | 43,8 ± 7,0 | 38,6 ± 4,0 | **%11,8** | %6,3 – %16,6 |
+| S2 – Talep artışı | 71,2 ± 12,7 | 54,4 ± 5,1 | **%23,6** | %14,4 – %28,2 |
+| S3 – Yol çalışması | 57,7 ± 6,0 | 39,7 ± 1,2 | **%31,2** | %24,7 – %34,9 |
+
+*Tablo 7.1. Araç başına ortalama bekleme süresi (3 seed ortalaması ± standart sapma).*
+
+![Ortalama bekleme süresi](../../experiments/results/figures/bekleme_suresi.png)
+
+*Şekil 7.1. Ortalama bekleme süresi. Çubuklar üç seed'in ortalamasını, çizgiler standart sapmayı,
+noktalar tek tek seed'leri gösterir.*
+
+Kazanç, trafiğin bozulduğu S2 ve S3 senaryolarında normal trafiktekinden büyüktür. Adaptif koşularda
+seed'ler arasındaki yayılım da daha küçüktür. Bu fark en çok S3'te belirgindir: standart sapma sabit
+kontrolde 6,0 s, adaptif kontrolde 1,2 s'dir.
+
+### 7.2 Diğer trafik metrikleri
+
+| Metrik | S1 | S2 | S3 |
+|---|---|---|---|
+| Ortalama yolculuk süresi (s) | 202,8 → 196,0 (%3,4) | 246,0 → 227,9 (%7,4) | 228,4 → 205,7 (%9,9) |
+| Ortalama zaman kaybı (s) | 98,5 → 90,5 (%8,1) | 146,1 → 125,6 (%14,1) | 120,7 → 94,7 (%21,5) |
+| Ortalama durma sayısı | 2,1 → 1,9 (%9,8) | 3,4 → 2,8 (%19,4) | 2,4 → 2,0 (%19,4) |
+| Ortalama hız (km/s) | 32,1 → 33,7 (%4,7) | 26,6 → 29,4 (%10,5) | 28,2 → 32,1 (%13,8) |
+| Ortalama kuyruk (araç) | 21,4 → 18,7 (%12,8) | 38,1 → 29,2 (%23,4) | 29,0 → 19,6 (%32,6) |
+| En büyük kuyruk (araç) | 55,0 → 49,4 (%10,3) | 92,4 → 64,6 (%30,1) | 73,5 → 51,5 (%29,9) |
+| Araç başına CO₂ (g) | 596,7 → 594,3 (%0,4) | 659,3 → 641,5 (%2,7) | 620,7 → 602,2 (%3,0) |
+| Tamamlanan yolculuk (araç) | 798,7 → 811,7 (%1,6) | 876,0 → 906,3 (%3,5) | 784,3 → 813,3 (%3,7) |
+
+*Tablo 7.2. Diğer metrikler, sabit → adaptif (parantez içinde iyileşme). Kuyruk değerleri üç kavşağın
+toplamıdır. Standart sapmalar `experiments/results/results.md` dosyasındadır.*
+
+![Metrik başına iyileşme](../../experiments/results/figures/iyilesme_metrikler.png)
+
+*Şekil 7.2. Adaptif kontrolün sabit kontrole göre metrik başına iyileşmesi.*
+
+Bütün metriklerin ortalaması adaptif kontrol lehinedir. En büyük iyileşmeler bekleme süresinde ve
+kuyruktadır. Yolculuk süresindeki iyileşme oran olarak daha küçüktür, çünkü yolculuğun büyük bölümü
+ışıkta beklemeden geçen sürüştür. CO₂ farkı ise çok küçüktür. S1'de üç seed'in birinde adaptif koşunun
+CO₂ değeri sabit koşudan %1,1 yüksek çıkmıştır; bu metrikte S1 için bir kazançtan söz edilemez.
+
+### 7.3 Kavşak bazında kuyruk
+
+| Kavşak | S1 | S2 | S3 |
+|---|---|---|---|
+| K1 | 5,1 → 5,3 (**−%3,1**) | 7,0 → 7,4 (**−%5,5**) | 5,0 → 4,8 (%3,1) |
+| K2 | 11,5 → 9,0 (%21,5) | 23,2 → 16,5 (%28,7) | 18,9 → 10,4 (%45,0) |
+| K3 | 4,8 → 4,4 (%8,9) | 7,9 → 5,2 (%33,6) | 5,1 → 4,3 (%15,5) |
+
+*Tablo 7.3. Kavşak başına ortalama kuyruk (araç), sabit → adaptif. Negatif değer kuyruğun arttığını
+gösterir.*
+
+Kazancın kaynağı ağırlıklı olarak en yoğun kavşak olan K2'dir. K1'de ise kuyruk S1 ve S2'de biraz
+artmıştır. Artış ortalama 0,2–0,4 araçtır ve K2 ile K3'teki azalmadan küçüktür. Yani adaptif kontrol
+ağın toplamını iyileştirirken her kavşağı her senaryoda iyileştirmemiştir. Olası nedeni bölüm 8'de ele
+alınmıştır.
+
+### 7.4 Kuyruğun zaman içindeki değişimi
+
+Aşağıdaki grafikler her senaryonun seed 1 koşularını örnek olarak gösterir. Kuyruktaki düzenli iniş ve
+çıkışlar 90 saniyelik ışık döngüsünden kaynaklanır.
+
+![S1 kuyruk zaman grafiği](../../experiments/results/figures/kuyruk_S1.png)
+
+*Şekil 7.3. S1, seed 1: kavşak kuyrukları. İki eğri koşunun büyük bölümünde neredeyse aynıdır; bu
+koşuda yalnızca 3 plan değişikliği olmuştur. Fark, K2'de yaklaşık 1200. saniyeden sonra açılır.*
+
+![S2 kuyruk zaman grafiği](../../experiments/results/figures/kuyruk_S2.png)
+
+*Şekil 7.4. S2, seed 1: talep artışı 600–1200. saniyeler arasındadır. Artış bittikten sonra K3'teki
+kuyruk adaptif koşuda düşük kalırken sabit koşuda yüksek seyreder. K1'de adaptif koşunun 1150. saniye
+dolayındaki tepe değeri, Tablo 7.3'teki K1 artışının bir örneğidir.*
+
+![S3 kuyruk zaman grafiği](../../experiments/results/figures/kuyruk_S3.png)
+
+*Şekil 7.5. S3, seed 1: yol çalışması 500–1300. saniyeler arasındadır. 800. saniyeden sonra K2'deki
+kuyruk sabit koşuda çoğunlukla 20–35 araç arasında kalır; adaptif koşuda çoğu döngüde çok daha düşük
+değerlere iner.*
+
+### 7.5 Plan değişiklikleri ve sistem performansı
+
+Adaptif koşularda toplam 83 plan değişikliği uygulanmıştır: 41'i P1'e, 23'ü P0'a, 14'ü P2'ye ve 5'i
+P3'e geçiştir. Koşu başına değişiklik sayısı S1'de 3–10, S2'de 14–17, S3'te 3–7'dir. En çok değişiklik,
+talebin koşu içinde değiştiği S2'de görülür. Sabit koşularda hiç plan değişikliği olmamıştır.
+
+Veri hattı bütün koşularda ölçümleri kayıpsız işlemiştir. Uçtan uca gecikmenin medyanı 2,2 s, %95'lik
+dilimi 2,6 s'dir (bölüm 4.7).
 
 ## 8. Tartışma ve sınırlılıklar
 
