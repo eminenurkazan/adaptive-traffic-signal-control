@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "experiments" / "results"
 TABLES = ("raw", "metrics", "commands", "applied")
 DECISION_SERVICE = "decision-service"
-COMPOSE = ["docker", "compose", "--profile", "full"]
+COMPOSE = ["docker", "compose"]
 
 
 def load_dotenv(path: Path) -> None:

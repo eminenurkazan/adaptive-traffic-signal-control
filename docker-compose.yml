@@ -1,7 +1,7 @@
-# Profilsiz servisler her zaman başlar (hafif kurulum: sadece Kafka, ~1 GB RAM):
-#   docker compose up -d
-# Tüm servisler:
-#   docker compose --profile full up -d
+# Tüm sistem (Kafka, Spark, karar servisi, ClickHouse, Grafana, Kafka UI):
+#   docker compose up -d --wait
+# Hafif kurulum, sadece Kafka (~1 GB RAM):
+#   docker compose up -d kafka kafka-init
 #
 # Arayüzler: Grafana http://localhost:3000 · Kafka UI http://localhost:8080 · ClickHouse http://localhost:8123
 # Simülasyon koşusu (profil "sim"): docker compose --profile sim up sumo-bridge
@@ -116,7 +116,6 @@ services:
       context: .
       dockerfile: docker/sumo/Dockerfile
     container_name: decision-service
-    profiles: ["full"]
     depends_on:
       kafka-init:
         condition: service_completed_successfully
@@ -136,7 +135,6 @@ services:
   kafka-ui:
     image: kafbat/kafka-ui:latest
     container_name: kafka-ui
-    profiles: ["full"]
     depends_on:
       kafka:
         condition: service_healthy
@@ -155,7 +153,6 @@ services:
       dockerfile: services/spark_job/Dockerfile
     image: adaptive-traffic/spark-job:3.5.7
     container_name: spark-job
-    profiles: ["full"]
     depends_on:
       kafka:
         condition: service_healthy
@@ -188,7 +185,6 @@ services:
   clickhouse:
     image: clickhouse/clickhouse-server:25.8
     container_name: clickhouse
-    profiles: ["full"]
     depends_on:
       kafka-init:
         condition: service_completed_successfully
@@ -224,7 +220,6 @@ services:
   grafana:
     image: grafana/grafana:12.3.0
     container_name: grafana
-    profiles: ["full"]
     depends_on:
       clickhouse:
         condition: service_healthy

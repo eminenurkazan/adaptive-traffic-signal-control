@@ -74,15 +74,18 @@ docker compose run --rm sumo python scripts/build_network.py --update-config --s
 # 3) Senaryo x seed rota dosyalarını üret (config/experiments.yaml)
 docker compose run --rm sumo python scripts/build_routes.py --all
 
-# 4) Veri hattını başlat: Kafka, Spark, ClickHouse, Grafana, Kafka UI
+# 4) Veri hattını başlat: Kafka, Spark, karar servisi, ClickHouse, Grafana, Kafka UI
 #    (--wait: tüm healthcheck'ler geçene kadar bekler, ilk seferde imaj indirme + Spark derlemesi)
-docker compose --profile full up -d --wait
+docker compose up -d --wait
 
 # 5) Bir simülasyon koşusu: SUMO ölçümleri traffic.raw'a akar (.env: SCENARIO, SEED, SIM_SPEED)
 docker compose --profile sim up sumo-bridge
 ```
 
-Sadece Kafka gereken hafif kurulum (~1 GB RAM): `docker compose up -d`.
+2. adım atlanırsa karar servisi ağ dosyasını bulamaz ve sürekli yeniden başlar; ağ üretilince
+kendiliğinden düzelir.
+
+Sadece Kafka gereken hafif kurulum (~1 GB RAM): `docker compose up -d kafka kafka-init`.
 
 | Arayüz | Adres | Not |
 |---|---|---|

@@ -27,8 +27,8 @@ Ayarlar (`.env` → `docker-compose.yml`): `KAFKA_BOOTSTRAP_INTERNAL`, `TOPIC_RA
 ## Çalıştırma
 
 ```bash
-docker compose --profile full build spark-job     # ilk seferde / kod değişince
-docker compose --profile full up -d spark-job
+docker compose build spark-job     # ilk seferde / kod değişince
+docker compose up -d spark-job
 docker logs -f spark-job                          # her batch: "batch=N yaklasim_kaydi=.. kavsak_toplami=.."
 
 # Test verisi (proje kökünde)
@@ -48,9 +48,9 @@ Sonuçlar Kafka UI'da (http://localhost:8080) `traffic.metrics` topic'inde gör�
   bunu her koşudan önce kendisi yapar; elle yapmak için:
 
   ```bash
-  docker compose --profile full rm -sf spark-job
+  docker compose rm -sf spark-job
   docker volume rm adaptive-traffic_spark-checkpoints
-  docker compose --profile full up -d spark-job     # ~30 s sonra hazır
+  docker compose up -d spark-job     # ~30 s sonra hazır
   ```
 - Gecikme ölçümü: `emitted_at_ms − max_produced_at_ms` (Spark işleme gecikmesi). Mock verisiyle
   10× hızda ~1–3 s ölçüldü.

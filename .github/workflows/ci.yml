@@ -26,4 +26,4 @@ jobs:
       - name: Testler
         run: python -m pytest tests -v
       - name: Compose dosyası geçerli mi
-        run: docker compose --profile full --profile sim --profile tools config -q
+        run: docker compose --profile sim --profile tools config -q

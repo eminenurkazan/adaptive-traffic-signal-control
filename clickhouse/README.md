@@ -30,9 +30,9 @@ Dört Kafka topic'ini ek kod yazmadan kalıcı tablolara aktarır. Her topic iç
 İkisi de sadece **ClickHouse ilk açıldığında** (veri volume'u boşken) çalışır. Şema değiştiyse:
 
 ```bash
-docker compose --profile full rm -sf clickhouse
+docker compose rm -sf clickhouse
 docker volume rm adaptive-traffic_clickhouse-data      # tüm ClickHouse verisi silinir
-docker compose --profile full up -d --wait clickhouse
+docker compose up -d --wait clickhouse
 ```
 
 Volume silinince Kafka'da hâlâ duran mesajlar baştan okunur (yeni tüketici grubu en eskiden başlar).
