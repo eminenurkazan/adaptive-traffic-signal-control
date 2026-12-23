@@ -313,6 +313,19 @@ serilerini, plan değişikliklerinin zaman çizelgesini, gecikmeleri ve sistem m
 Bir yaklaşımın kuyruğu üç ardışık pencerede yüksek yoğunluk eşiğini aşarsa alarm verir. Veri
 kaynağı, dashboard ve alarm depodaki dosyalardan kurulur; elle ayar gerekmez.
 
+![Dashboard: anlık durum ve kuyruklar](../images/dashboard_durum_kuyruk.png)
+
+*Şekil 4.2. Dashboard'un anlık durum ve kuyruk bölümleri: üç kavşağın en yoğun kol kuyruğu, seçili
+planlar, sistem göstergeleri, kuyruk ve bekleme serileri. Deneydeki S2, adaptif, seed 1 koşusuna
+aittir; görüntü koşudan sonra saklanan veriden alındığı için alarm paneli boştur. Kesikli çizgiler
+genel görsel eşiklerdir (5 ve 10 araç); karar servisi Tablo 5.3'teki kavşağa özgü eşikleri kullanır.*
+
+![Dashboard: sinyal planları ve gecikme](../images/dashboard_planlar.png)
+
+*Şekil 4.3. Aynı koşunun sinyal planı zaman çizelgesi, gecikmeleri ve plan komutları. Zaman ekseni
+gerçek saattir; simülasyon 5 kat hızlı yürütülmüştür. Koşudaki 17 plan değişikliğinin 8'i en yoğun
+kavşak olan K2'dedir.*
+
 ### 4.6 Dayanıklılık ve taşınabilirlik
 
 - Sürekli çalışan servisler çökme veya yeniden başlatma sonrası kendiliğinden kalkar. Kafka süreci
