@@ -217,12 +217,19 @@ araç sayısı aynıdır.
 
 *Tablo 3.3. Deney senaryoları. Her koşu 1800 s sürer; ilk 300 s ısınma dönemidir.*
 
-S3 için önce yalnızca şerit kapatma denendi, ancak bu ağda gecikmeyi artırmadı. K2_SE'nin sol şeridi
-kapatıldığında ortalama bekleme 45–59 s'den 34–41 s'ye **düştü**. Darboğaz, K1'e akan trafiği
-kısıyor ve oradaki sıkışmayı hafifletiyordu. Sağ şeridin kapanmasının etkisi seed'e göre değişti;
-K2_NW'de etki küçüktü. Gerçek yol çalışmalarında olduğu gibi açık şeritte hız sınırı da
-düşürüldüğünde bekleme her seed'de belirgin biçimde arttı (63–70 s). K2_SE'nin kuyruğu yaklaşık iki
-katına çıktı. S3 bu yüzden şerit kapanması ve hız sınırının birlikte uygulanması olarak tanımlandı.
+S3 için önce yalnızca şerit kapatma denendi, ancak bu ağda gecikmeyi artırmadı. Seçim denemelerinde
+(sabit plan P0, 3 seed) K2_SE'nin sol şeridi kapatıldığında ortalama bekleme S1'e göre **düştü**
+(45–59 s yerine 34–41 s). Darboğaz, K1'e akan trafiği kısıyor ve oradaki sıkışmayı hafifletiyordu.
+Sağ şeridin kapanmasının etkisi seed'e göre değişti; K2_NW'de etki küçüktü. Gerçek yol
+çalışmalarında olduğu gibi açık şeritte hız sınırı da düşürüldüğünde bekleme her seed'de belirgin
+biçimde arttı (63–70 s) ve K2_SE'nin kuyruğu yaklaşık iki katına çıktı. S3 bu yüzden şerit
+kapanması ve hız sınırının birlikte uygulanması olarak tanımlandı.
+
+Bu paragraftaki ve bölüm 3.1–3.4'teki seçim denemesi sayıları, senaryolar belirlenirken yapılan
+denemelerden alınmıştır. Bu denemelerde simülasyon, son araçların ağdan çıkabilmesi için 2400 s'ye
+kadar sürdürülmüştür; bu yüzden deney sonuçlarıyla birebir aynı değildir. Deney koşuları 1800 s'de
+biter (Tablo 6.2). Deneylerin sabit zamanlı koşularında da S3 her seed'de S1'den belirgin biçimde
+kötüdür: ortalama bekleme seed 1, 2 ve 3 için S1'de 40,6 / 39,0 / 51,8 s, S3'te 60,0 / 50,9 / 62,3 s'dir.
 
 ## 4. Yazılım mimarisi
 
