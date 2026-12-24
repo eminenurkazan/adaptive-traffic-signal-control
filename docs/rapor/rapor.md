@@ -144,9 +144,12 @@ otomatik uygulanır:
   yoldan küçük bir sapmadır. K2'nin düğümlerini tek kavşakta birleştirmek de denendi, ancak ana yol
   araçları kavşaktan iki kez geçip ortada kaldı ve ağ kilitlendi.
 
-Ağ üretiminden sonra kısa bir kontrol simülasyonu çalışır (saatte yaklaşık 1200 araç, 1800 s).
-Sonuçta 600 yolculuğun hepsi tamamlandı ve ortalama bekleme 58 s oldu. Saatte 1800 araçta sıkışma
-başladı (ortalama bekleme 91 s); bu, senaryo talepleri için üst sınırı gösterdi.
+Ağ üretiminden sonra kısa bir kontrol simülasyonu çalışır (`--smoke-test`): ağın kenarlarından
+saatte yaklaşık 1200 rastgele araç, sabit plan, 2400 s. Ağın son hâlinde 600 yolculuğun hepsi
+tamamlanır; ortalama bekleme 94 s'dir ve 7 araç sıkıştığı için ışınlanır (SUMO'nun kilitlenme
+göstergesi). Bu test ağın kilitlenmeden çalıştığını denetler; deney talebi değildir. Ağın ilk
+sürümünde aynı test saatte 1800 araçta belirgin sıkışma göstermişti; senaryo talepleri bu yüzden
+bunun altında tutuldu (bölüm 3.4).
 
 ### 3.2 Kavşak kolları (yaklaşımlar)
 
