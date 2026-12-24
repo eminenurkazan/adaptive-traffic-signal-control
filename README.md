@@ -4,7 +4,9 @@
 trafik verisinin Kafka ve Spark Structured Streaming ile gerçek zamanlı işlendiği ve sinyal
 planlarının eşik tabanlı bir karar servisiyle uyarlandığı prototip sistem.
 
-> **Durum:** geliştirme aşamasında. Çalıştırma adımları her bileşen tamamlandıkça güncellenir.
+Üç senaryoda 18 koşuluk karşılaştırmada adaptif kontrol, sabit zamanlı P0 planına göre ortalama
+bekleme süresini %12–31 azalttı. Ayrıntılar ve sınırlılıklar: [proje raporu](docs/rapor/rapor.md) ·
+[sonuç tabloları](experiments/results/results.md).
 
 ## Mimari
 
@@ -45,15 +47,15 @@ formatları: [`docs/contracts.md`](docs/contracts.md). Alınan kararlar: [`docs/
 │  └─ spark_job/             Pencere tabanlı akış analizi
 ├─ clickhouse/               Tablo tanımları
 ├─ grafana/provisioning/     Veri kaynağı ve dashboard tanımları
-├─ experiments/              Deney koşturma ve analiz betikleri
-├─ scripts/                  Yardımcı betikler (ağ üretimi, koşular vb.)
+├─ experiments/results/      Sonuç tabloları ve grafikler
+├─ scripts/                  Ağ üretimi, deney koşuları ve analiz betikleri
 ├─ tests/                    Otomatik testler
 └─ docs/                     Sözleşmeler, kararlar, diyagramlar, rapor
 ```
 
 ## Gereksinimler
 
-- Docker Desktop (WSL2) — en az 8 GB RAM; tüm servisler için 16 GB önerilir
+- Docker Desktop (WSL2) — en az 8 GB RAM; 16 GB önerilir (8 GB'ta kayıpsız çalışır, ancak gecikme artar)
 - Python 3.12 (yerel analiz betikleri için)
 - SUMO kurulumu gerekmez: SUMO 1.28.0 projenin kendi Docker imajında çalışır
   (`docker/sumo/Dockerfile`). Windows'ta "Akıllı Uygulama Denetimi" SUMO programlarını
@@ -100,6 +102,7 @@ Bu betik sıfırlamayı, koşuyu, veri kaybı kontrolünü ve metriklerin dışa
 
 ```bash
 python scripts/run_adaptive.py --dry-run      # hangi koşular yapılacak
+python scripts/run_adaptive.py --mode fixed   # sabit zamanlı 9 koşu (5x hızda yaklaşık 1 saat)
 python scripts/run_adaptive.py                # adaptif 9 koşu (5x hızda yaklaşık 1 saat)
 ```
 
@@ -136,6 +139,7 @@ python -m pytest tests                        # ayrıntı: tests/README.md
 ## Veri kaynakları ve üçüncü taraf yazılımlar
 
 - Harita verisi: © OpenStreetMap katkıcıları, [ODbL](https://opendatacommons.org/licenses/odbl/) lisansı
-- [Eclipse SUMO](https://eclipse.dev/sumo/) — mikroskobik trafik simülasyonu (EPL-2.0)
+- [Eclipse SUMO](https://eclipse.dev/sumo/) — mikroskobik trafik simülasyonu (EPL-2.0 veya GPL-2.0+)
 - Apache Kafka, Apache Spark, ClickHouse, Grafana (Docker imajları)
 - Python kütüphaneleri: `requirements-dev.txt`
+- Sürüm ve lisans listesi: [proje raporu](docs/rapor/rapor.md), "Kaynaklar" bölümü
