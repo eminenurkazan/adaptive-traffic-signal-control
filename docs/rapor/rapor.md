@@ -378,6 +378,13 @@ Simülasyon hızlandırıldığında aynı gerçek gecikme daha uzun bir simüla
 5 kat hızda 2 saniyelik gecikme, araçlar açısından yaklaşık 10 saniyedir. Adaptif kontrolün
 sonuçları yorumlanırken bu etki dikkate alınmalıdır.
 
+**Daha küçük bir bilgisayarda deneme.** Yukarıdaki ölçümler 16 GB RAM'li bilgisayara aittir. Sistem,
+README adımları izlenerek 8 GB RAM'li ikinci bir bilgisayara sıfırdan kurulmuş ve bir adaptif koşu
+(S1, seed 1) tekrarlanmıştır. 18 000 mesaj yine kayıpsız işlenmiş, ancak gecikme belirgin biçimde
+artmıştır: Spark gecikmesinin p95 değeri 27,6 s'ye, uçtan uca gecikmenin medyanı yaklaşık 14 s'ye
+çıkmıştır. Sistem bu bilgisayarda çalışır, fakat gecikme donanıma bağlıdır; 5 kat hız için 16 GB RAM
+önerilir.
+
 ## 5. Eşik (threshold) mantığı ve karar servisi
 
 Karar servisi (`services/decision_service/`), Spark'ın 15 saniyelik pencere özetlerini okur. Her
@@ -555,7 +562,7 @@ olarak, yani aynı seed'in sabit ve adaptif koşusu yan yana konarak karşılaş
 | Ortalama durma sayısı | Aracın bekleme durumuna geçme sayısı | `tripinfo` |
 | Ortalama hız | Bütün araçların toplam yolu ÷ toplam süresi | `tripinfo` |
 | Araç başına CO₂ | SUMO emisyon modelinin hesapladığı toplam CO₂ ÷ araç sayısı | `tripinfo` |
-| Tamamlanan yolculuk | Koşu bitmeden hedefine ulaşan araç sayısı | `tripinfo` |
+| Tamamlanan yolculuk (throughput) | Koşu bitmeden (1800 s içinde) hedefine ulaşan araç sayısı | `tripinfo` |
 | Ortalama kuyruk | 15 s'lik pencerelerde üç kavşağın toplam kuyruğu, pencere ortalaması | Spark özetleri |
 | En büyük kuyruk | Aynı serinin en yüksek pencere değeri | Spark özetleri |
 
@@ -689,23 +696,102 @@ dilimi 2,6 s'dir (bölüm 4.7).
 
 ## 8. Tartışma ve sınırlılıklar
 
-> *Yazılacak.* Ele alınacak konular:
+### 8.1 Sonuçların yorumu
 
-- Kazancın senaryoya göre artması (S1 %11,8, S2 %23,6, S3 %31,2) ve adaptifin seed'ler arası daha
-  düşük yayılımı.
-- Sabit P1 planı her senaryoda adaptiften iyi (çevrimdışı, 3 seed: S1 19,6 s, S2 31,3 s, S3 22,2 s);
-  adaptifin varsayılan planı P0 olduğu için. Geliştirme önerisi: varsayılan planın da veriden seçilmesi.
-- Plan histerezisi ve yan yol alt sınırının S1–S3 çevrimdışı sonuçlarına bakılarak seçilmesi (bölüm 5.7).
-- Gerçek kazancın çevrimdışı tahminden düşük olması (S1 %17,8 → %11,8, S2 %33,1 → %23,6):
-  ~2 s gecikme, 5 kat hızda ~10 simülasyon saniyesine karşılık gelir.
-- K1'in kuyruğunun adaptifte biraz artması (S1 −%3, S2 −%6).
-- CO₂ farkının küçük olması (%0–3).
-- Model sadeleştirmeleri: sentetik talep, K2'den çıkarılan bağlantı, 100 m kol uzunluğu (daha uzun
-  kuyruklar eksik sayılır), elle seçilmiş plan süreleri.
+Adaptif kontrol, P0 planına göre her senaryoda ve her seed'de bekleme süresini azaltmıştır. Kazanç
+normal trafikte en küçüktür (S1 %11,8); talep artışında (S2 %23,6) ve yol çalışmasında (S3 %31,2)
+büyür. Bu beklenen bir sonuçtur: trafik olağan düzeydeyken sistem çoğunlukla P0'da kalır ve sabit
+kontrolden az ayrılır. Yoğunluk arttığında ise eşikler aşılır ve yeşil süresi yoğun yöne kayar.
+
+Adaptif koşularda seed'ler arası yayılımın küçülmesi, sistemin en çok kötü giden koşullarda işe
+yaradığına işaret eder. Üç senaryoda da saniye olarak en büyük azalma, sabit kontrolün en çok
+zorlandığı seed'de görülmüştür. Yine de yalnızca üç seed vardır; yayılım değerleri kesin sonuç değil, eğilim olarak
+okunmalıdır.
+
+### 8.2 Sabit P1 planıyla karşılaştırma
+
+Karşılaştırmanın temelindeki P0, ana yola ve yan yollara eşit yeşil verir. Çalışılan ağda ise trafiğin
+büyük bölümü ana yoldadır. Bu yüzden kazancın ne kadarının uyarlamadan, ne kadarının P0'ın zayıf bir
+plan olmasından geldiği ayrıca incelenmiştir. Dört plan, baştan sona hiç değiştirilmeden, çevrimdışı
+simülatörle aynı rota dosyalarında çalıştırılmıştır:
+
+| Senaryo | Sabit P0 | Sabit P1 | Sabit P2 | Sabit P3 | Adaptif (veri hattı) |
+|---|---|---|---|---|---|
+| S1 | 43,8 | **19,6** | 127,4 | 29,1 | 38,6 |
+| S2 | 71,2 | **31,3** | 169,1 | 52,8 | 54,4 |
+| S3 | 57,7 | **22,2** | 190,5 | 61,7 | 39,7 |
+
+*Tablo 8.1. Ortalama bekleme süresi (s, 3 seed ortalaması). Sabit planlar çevrimdışı simülatörle, adaptif
+sonuçlar veri hattı üzerinden elde edilmiştir. Çevrimdışı P0 sonuçları, veri hattındaki sabit koşularla
+aynıdır.*
+
+**Ana yola sürekli öncelik veren sabit P1 planı, üç senaryoda da adaptif kontrolden daha iyidir.** Yani
+bu çalışma, adaptif kontrolün her sabit plandan üstün olduğunu göstermez; yalnızca eşit süreli P0
+planına göre iyileşme sağladığını gösterir. Bunun olası nedenleri şunlardır:
+
+- Üç senaryoda da ana yol baskındır; S2 ve S3'teki bozulmalar da ana yoldadır. Yan yolun uzun süre
+  öncelik gerektirdiği bir senaryo denenmemiştir.
+- Adaptif sistem P0 ile başlar ve kuyruk azaldığında P0'a döner. Yani zamanının bir bölümünü bu ağ için
+  zayıf olan planda geçirir.
+- Eşik aşılıp üç pencere geçene kadar plan değişmez; bu sürede kuyruk birikir.
+- Yan yol kuyruğu eşiği aşınca seçilen P2, ana yolun yeşilini 27 saniyeye düşürür. P2'nin tek başına
+  çok kötü sonuç vermesi, bu geçişlerin ana yola maliyetinin yüksek olabileceğini gösterir.
+
+Öte yandan P1'in en iyi plan olduğu, ancak talep bilindikten ve planlar denendikten sonra
+söylenebilir. Aynı tablo yanlış seçilmiş bir sabit planın (P2) ne kadar kötü sonuç verebildiğini de
+gösterir. En doğrudan iyileştirme, varsayılan planın P0 yerine kavşağın olağan trafiğinden seçilmesi ve
+uyarlamanın bu daha iyi başlangıç üzerinden yapılmasıdır.
+
+### 8.3 Gecikmenin etkisi
+
+Adaptif kazanç S1 ve S2'de, veri hattı olmadan yapılan çevrimdışı tahminden düşük çıkmıştır (S1 %17,8
+yerine %11,8; S2 %33,1 yerine %23,6). S3'te iki değer birbirine çok yakındır (%31,6 ve %31,2). En olası
+neden gecikmedir: çevrimdışı simülatörde karar anında uygulanır, veri hattında ise yaklaşık 2 saniye
+sonra uygulanır. Simülasyon 5 kat hızlı olduğundan bu, trafik açısından yaklaşık 10 saniyedir. Gerçek
+zamanlı (1 kat hızda) çalışmada aynı işleme gecikmesinin trafiğe etkisi daha küçük olur. Bu etki ayrı
+bir deneyle ölçülmemiştir.
+
+### 8.4 Sınırlılıklar
+
+- **K1 kuyruğu.** Adaptif kontrolde K1'in ortalama kuyruğu S1'de %3,1, S2'de %5,5 artmıştır. Olası bir
+  neden, K1'in ana yol eşiğinin (6,2 araç) düşük olması ve kavşağın sık plan değiştirmesidir; S2'deki
+  47 plan değişikliğinin 21'i K1'dedir. Bir diğeri,
+  K2'de rahatlayan trafiğin K1'e daha hızlı ulaşmasıdır. Kavşaklar birbirinden bağımsız karar verir;
+  aralarında eşgüdüm yoktur. Sonuç görüldükten sonra eşik değiştirilip koşular tekrarlanmamıştır, çünkü
+  bu, sistemi sonuca göre ayarlamak olurdu.
+- **Parametre seçimi.** Plan histerezisi ve yan yol alt sınırı, S1–S3'ün çevrimdışı sonuçlarına bakılarak
+  seçilmiştir (bölüm 5.7). S2 ve S3 bu nedenle tamamen bağımsız test senaryoları değildir.
+- **CO₂.** Fark %0,4–3,0 arasındadır ve S1'de her seed'de aynı yönde değildir. Çevresel bir kazanç
+  sonucuna varılamaz.
+- **Örneklem.** Her senaryo üç seed ile çalıştırılmıştır; istatistiksel anlamlılık testi yapılmamıştır.
+- **Trafik talebi.** Talep sentetiktir, gerçek sayımla doğrulanmamıştır. S2'deki artış ani başlar ve
+  biter.
+- **Ağ modeli.** K2'deki bir bağlantı ağdan çıkarılmıştır (bölüm 3.1). Kuyruk her kolda yaklaşık 100 m
+  boyunca ölçülür; daha uzun kuyruklar eksik sayılır.
+- **Sinyal planları.** Plan sayısı ve yeşil süreleri elle seçilmiştir, en iyileme yapılmamıştır. Işıklı
+  yaya geçişi modellenmemiştir.
 
 ## 9. Sonuç
 
-> *Yazılacak.*
+Bu projede, gerçek bir yol ağındaki üç kavşağı izleyen ve sinyal planlarını trafiğe göre değiştiren uçtan
+uca bir sistem geliştirilmiştir. SUMO'dan alınan ölçümler Kafka ve Spark Structured Streaming ile
+işlenir, karar ayrı bir serviste eşik kurallarıyla verilir ve seçilen plan simülasyona geri uygulanır.
+Sistemin tüm servisleri tek bir Docker Compose komutuyla başlar ve ikinci bir bilgisayarda sıfırdan
+kurularak doğrulanmıştır.
+
+Bölüm 1'deki iki soruya verilen yanıtlar şöyledir:
+
+- **Adaptif kontrol bekleme süresini ve kuyruğu azaltır mı?** Sabit P0 planına göre evet: ortalama
+  bekleme üç senaryoda %11,8, %23,6 ve %31,2; toplam kuyruk %12,8, %23,4 ve %32,6 azalmıştır. Ancak ana
+  yola öncelik veren sabit P1 planı bu ağda ve bu talepte adaptif kontrolden daha iyi sonuç vermiştir.
+- **Veri hattı döngüyü kayıpsız ve düşük gecikmeyle çalıştırabilir mi?** Evet: 18 koşuda 324 000 kayıt
+  kayıpsız işlenmiş, uçtan uca gecikmenin medyanı 2,2 s olmuştur. Gecikme donanıma bağlıdır ve 8 GB RAM'li
+  bilgisayarda yaklaşık 14 saniyeye çıkmıştır.
+
+Çalışmanın temel çıkarımı, eşik tabanlı uyarlamanın başarısının yalnızca eşiklere değil, varsayılan plana
+ve plan kümesine de bağlı olduğudur. Sonraki adımlar olarak varsayılan planın kavşağın olağan trafiğinden
+seçilmesi, yan yolun baskın olduğu senaryoların denenmesi, komşu kavşaklar arasında eşgüdüm kurulması,
+deneylerin daha çok seed'le ve gerçek trafik sayımlarıyla tekrarlanması önerilir.
 
 ## Kaynaklar: veri ve üçüncü taraf yazılımlar
 
